@@ -2584,7 +2584,7 @@ const CLUB_AUTH_EMAIL = "club-cbjaca@kortline.app";
 // pesar de decenas de cambios reales -- ahora vive en UNA sola constante que
 // hay que bumpear junto con CACHE_VERSION (sw.js) en cada release, para que
 // no se vuelvan a desincronizar.
-const APP_VERSION = "3.0.0-dev.129";
+const APP_VERSION = "3.0.0-dev.130";
 
 let _cloudEnabled = false;   // true solo si FIREBASE_CONFIG está rellenado
 let _fbReady = false;        // true tras resolver el estado de auth inicial
@@ -3977,9 +3977,12 @@ function _matchAttState(m,pid){
   if(ov==="absent"||ov==="late"||ov==="excused")return ov;
   return(m&&m.convocados||[]).includes(pid)?"present":"not_called";
 }
-function _matchAttCount(p,tid,sessList){
+function _matchAttCount(p,tid,sessList,range){
   if(!p||!tid||p.matchOnly||p.attOnly)return{pr:0,ab:0,la:0,ex:0,tot:0};
-  const ms=(S.matches[tid]||[]).filter(m=>m.countsForAttendance&&_isDateInSeason(m.date||""));
+  // v3.0.0-dev.130 · B-REPORT1: `range` opcional {from,to,seasonOnly} para
+  // los informes de día/semana/mes (antes siempre contaba TODA la temporada).
+  const inRange=d=>range?(d>=range.from&&d<=range.to&&(!range.seasonOnly||_isDateInSeason(d))):_isDateInSeason(d);
+  const ms=(S.matches[tid]||[]).filter(m=>m.countsForAttendance&&inRange(m.date||""));
   let pr=0,ab=0,la=0,ex=0,tot=0;
   ms.forEach(m=>{
     if(m.rollCallAtt){
@@ -4386,7 +4389,8 @@ function _buildStatsCharts(){
   // subía al registro de errores de Firestore. Se destruyen siempre antes.
   _destroyCharts();
   const tid=S.teamId;
-  const players=pl(tid);
+  // v3.0.0-dev.130 · B-REPORT1: las gráficas son del equipo -- sin puntuales.
+  const players=pl(tid).filter(p=>!_isPuntual(p));
   const t=S.teams.find(x=>x.id===tid);
   const thr=S.cfg.riskThreshold;
   // v3.0.0-dev.55 · B-SEASON1: las gráficas son una vista de temporada --
@@ -4834,34 +4838,106 @@ function downloadTeamICS(weeks){
   }catch(e){toast("⚠️ No se pudo generar el calendario");}
 }
 /* ═══════════════════════════════════════
-   INFORME MENSUAL (v3.0.0-dev.121 · B-MONTH1)
-   Mario: "informes mensuales de todo" y comparar con la competencia
-   (TeamSnap, Spond, SportEasy... ofrecen resúmenes periódicos). Un resumen
-   del mes de un equipo -- entrenamientos, asistencia por jugadora, quién
-   está por debajo del umbral, voluntarios/tecnificaciones, partidos y
-   máximas anotadoras, lesiones, incidencias y MVP -- en PDF o en texto para
-   WhatsApp. Solo LEE datos: no escribe nada en ningún sitio.
+   INFORMES DE ASISTENCIA · v3.0.0-dev.130 · B-REPORT1
+   Mario: "quiero que te curres mucho los informes de asistencia para PDF,
+   que son los que más se usan, y los de WhatsApp, tanto temporada, mes,
+   semanal y diario, porque ahora mismo son distintos y no me gusta eso".
+   Antes había cuatro informes hechos cada uno a su manera (PDF de temporada
+   oscuro, PDF del mes claro, texto semanal = "últimos 7 entrenos", texto
+   diario) y ni siquiera calculaban el % igual (el del mes no contaba las
+   justificadas, la pantalla sí). Ahora hay UN motor:
+     _attReportData(tid, "day"|"week"|"month"|"season", ref)  -> datos
+     _attReportText(datos,{internal})                          -> WhatsApp
+     _attReportPDF(datos,{internal})                           -> PDF
+   con las mismas secciones y en el mismo orden en los cuatro periodos, y
+   el mismo cálculo que la pantalla de Estadísticas (que también lo usa).
+   Y, también pedido por Mario: los PUNTUALES van siempre en una sección
+   aparte al final y no cuentan en la media del equipo ni en el riesgo FEB
+   ("tengo gente con un 100% con 44 entrenamientos y gente con 1 al mismo
+   nivel"). Solo LEE datos: no escribe nada en ningún sitio.
 ═══════════════════════════════════════ */
-function _monthReportData(tid,ym){
-  const t=S.teams.find(x=>x.id===tid);
-  const players=pl(tid).filter(p=>!p.matchOnly);
+function _isPuntual(p){return !!(p&&p.guest);}
+function _attDot(pct,thr){return pct==null?"⚪":pct>=90?"🟢":pct>=thr?"🟡":"🔴";}
+function _fdDM(d){try{const dt=new Date(d+"T12:00:00");if(isNaN(dt.getTime()))return d;return dt.toLocaleDateString("es-ES",{day:"numeric",month:"short"}).replace(".","");}catch(e){return d;}}
+function _monthLabel(ym){try{const[y,m]=ym.split("-");const s=new Date(+y,+m-1,1).toLocaleDateString("es-ES",{month:"long",year:"numeric"});return s.charAt(0).toUpperCase()+s.slice(1);}catch(e){return ym;}}
+function _seasonLabelNow(){
+  const s=S.cfg.seasonStart||td();
+  const y=+s.slice(0,4),m=+s.slice(5,7);
+  const y0=m>=7?y:y-1;
+  return `${y0}/${String((y0+1)%100).padStart(2,"0")}`;
+}
+const _ATT_KIND_LABEL={day:"Día",week:"Semana",month:"Mes",season:"Temporada"};
+function _attReportRange(tid,kind,ref){
+  const today=td();
+  if(kind==="day"){const d=ref||today;return{from:d,to:d,period:cap(fd(d,false))};}
+  if(kind==="week"){const mon=_weekMonday(ref||today),sun=_addDaysISO(mon,6);return{from:mon,to:sun,period:`Semana del ${_fdDM(mon)} al ${_fdDM(sun)}`};}
+  if(kind==="month"){const ym=(ref||today).slice(0,7);return{from:ym+"-01",to:ym+"-31",period:_monthLabel(ym),ym};}
+  const dates=_teamSessionEntries(tid).map(s=>s.date).filter(_isDateInSeason).sort();
+  const last=dates[dates.length-1];
+  return{from:S.cfg.seasonStart||"0000-01-01",to:last&&last>today?last:today,period:"Temporada "+_seasonLabelNow(),first:dates[0]||null,last:last||null};
+}
+function _attReportData(tid,kind,ref,opts){
+  opts=opts||{};
+  const t=S.teams.find(x=>x.id===tid);if(!t)return null;
+  if(!_ATT_KIND_LABEL[kind])kind="season";
+  const R=_attReportRange(tid,kind,ref);
   const thr=S.cfg.riskThreshold||75;
+  const isOpt=kind==="day"?(opts.isOpt||false):false;
+  // Temporada: sin pretemporada (B-SEASON1). Día/semana/mes: lo que pasó
+  // esos días, sea o no pretemporada (igual que el informe del mes de antes).
+  const seasonOnly=kind==="season"||!!opts.seasonOnly;
+  const inR=d=>!!d&&d>=R.from&&d<=R.to&&(!seasonOnly||_isDateInSeason(d));
   const all=_teamSessionEntries(tid,{includeOptional:true});
   const allOff=all.filter(e=>!e.isOpt);
-  const sess=allOff.filter(e=>e.date.startsWith(ym)).sort((a,b)=>a.date.localeCompare(b.date));
-  const opt=all.filter(e=>e.isOpt&&e.date.startsWith(ym)&&_optSessionTouched(tid,e.date,e.data,e.optType));
-  const rows=players.map(p=>{
-    const mine=sess.filter(e=>p.attOnly?_attOnlyActiveOn(p,e.date,false):_isPlayerActiveOn(p,e.date,allOff));
-    let pr=0,ab=0,la=0,ex=0;
-    mine.forEach(e=>{const v=_effAttState(p,e.date,e.data[p.id]);if(v==="present")pr++;else if(v==="absent")ab++;else if(v==="late")la++;else ex++;});
-    const counted=pr+ab+la; // justificadas no penalizan
-    const pct=counted?Math.round(100*(pr+la)/counted):null;
+  let sess;
+  if(kind==="day"){
+    const ot=isOpt?_optTypeOf(isOpt):null;
+    sess=[{date:R.from,data:isOpt?soO(tid,R.from,ot):so(tid,R.from),isOpt:!!isOpt,optType:ot}];
+  }else sess=allOff.filter(e=>inR(e.date)).sort((a,b)=>a.date.localeCompare(b.date));
+  const opt=kind==="day"?[]:all.filter(e=>e.isOpt&&inR(e.date)&&_optSessionTouched(tid,e.date,e.data,e.optType));
+  const isActive=(p,date)=>p.attOnly?_attOnlyActiveOn(p,date,false):_isPlayerActiveOn(p,date,allOff);
+  const roster=kind==="day"?_attRosterFor(tid,R.from,isOpt||false):pl(tid).filter(p=>!p.matchOnly);
+  const mRange={from:R.from,to:R.to,seasonOnly};
+  const mkRow=p=>{
+    const mine=kind==="day"?sess:sess.filter(e=>isActive(p,e.date));
+    let pr=0,ab=0,la=0,ex=0,scSum=0,scN=0;
+    mine.forEach(e=>{
+      const v=_effAttState(p,e.date,e.data[p.id]);
+      if(v==="absent")ab++;else if(v==="late")la++;else if(v==="excused")ex++;else pr++;
+      const sc=e.data[p.id+"_score"];if(sc){scSum+=sc;scN++;}
+    });
+    let tot=mine.length,matchTot=0;
+    if(kind!=="day"){const mc=_matchAttCount(p,tid,allOff,mRange);pr+=mc.pr;ab+=mc.ab;la+=mc.la;ex+=mc.ex;tot+=mc.tot;matchTot=mc.tot;}
+    let streak=0;for(let i=mine.length-1;i>=0;i--){if(_effAttState(p,mine[i].date,mine[i].data[p.id])==="absent")streak++;else break;}
     const optC=opt.filter(e=>_optAttendedIn(p,tid,e,all)).length;
-    return{p,tot:mine.length,pr,ab,la,ex,pct,optC};
-  }).filter(r=>r.tot>0||r.optC>0);
-  const withPct=rows.filter(r=>r.pct!==null);
-  const avg=withPct.length?Math.round(withPct.reduce((a,r)=>a+r.pct,0)/withPct.length):null;
-  const matches=mlist(tid).filter(m=>m.date&&m.date.startsWith(ym)).sort((a,b)=>a.date.localeCompare(b.date)).map(m=>{
+    return{p,guest:_isPuntual(p),tot,trainTot:mine.length,matchTot,pr,ab,la,ex,att:pr+la,pct:tot?pc(pr+la,tot):null,streak,optC,
+      isInj:isInjured(p),wasAtRisk:injuryWasAtRisk(p),injStart:injuryStart(p),avgScore:scN?(scSum/scN).toFixed(1):null,
+      state:kind==="day"?_effAttState(p,R.from,sess[0].data[p.id]):null};
+  };
+  const num=r=>r.p.number==null||r.p.number===""?999:+r.p.number||0;
+  const ST_ORDER={present:0,late:1,absent:2,excused:3};
+  const sorter=kind==="day"
+    ?(a,b)=>(ST_ORDER[a.state]??0)-(ST_ORDER[b.state]??0)||num(a)-num(b)
+    :(a,b)=>((b.pct??-1)-(a.pct??-1))||(b.tot-a.tot)||num(a)-num(b);
+  const rows=roster.map(mkRow);
+  const team=rows.filter(r=>!r.guest).sort(sorter);
+  const guests=rows.filter(r=>r.guest&&(kind==="day"||r.tot>0||r.optC>0)).sort(sorter);
+  const teamActive=kind==="day"?team:team.filter(r=>r.tot>0||r.optC>0);
+  const sumAtt=team.reduce((a,r)=>a+r.att,0),sumTot=team.reduce((a,r)=>a+r.tot,0);
+  const avg=sumTot?pc(sumAtt,sumTot):null;
+  const low=team.filter(r=>(!r.isInj&&r.pct!=null&&r.pct<thr)||(r.isInj&&r.wasAtRisk)).sort((a,b)=>(a.pct??0)-(b.pct??0));
+  const streaks=kind==="day"?[]:team.filter(r=>!r.isInj&&r.streak>=2).sort((a,b)=>b.streak-a.streak);
+  const best=kind==="day"?[]:team.filter(r=>r.tot>0&&r.pct===100);
+  const injured=team.filter(r=>r.isInj);
+  // Día a día (solo plantilla: los puntuales no mueven el % del equipo)
+  const perSess=sess.map(e=>{
+    const act=team.filter(r=>kind==="day"||isActive(r.p,e.date)).map(r=>r.p);
+    const n=act.filter(p=>{const v=_effAttState(p,e.date,e.data[p.id]);return v==="present"||v==="late";}).length;
+    return{date:e.date,att:n,tot:act.length,pct:act.length?pc(n,act.length):null,teamScore:e.data._teamScore||null,notes:e.data._notes||"",exercises:e.data._exercises||""};
+  });
+  const byM={};perSess.forEach(s=>{const k=s.date.slice(0,7);const b=byM[k]||(byM[k]={ym:k,n:0,att:0,tot:0});b.n++;b.att+=s.att;b.tot+=s.tot;});
+  const months=Object.values(byM).sort((a,b)=>a.ym.localeCompare(b.ym)).map(b=>({...b,pct:b.tot?pc(b.att,b.tot):null}));
+  const matches=kind==="day"?[]:mlist(tid).filter(m=>inR(m.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(m=>{
     const sc=mScore(m);const ours=sc?(m.location==="away"?sc.a:sc.h):null,theirs=sc?(m.location==="away"?sc.h:sc.a):null;
     const st=_matchPlayerStats(m)||{};
     const scorers=Object.entries(st).map(([pid,x])=>({pid,pts:(x.p1m||0)+2*(x.p2m||0)+3*(x.p3m||0)})).filter(x=>x.pts>0).sort((a,b)=>b.pts-a.pts);
@@ -4869,231 +4945,371 @@ function _monthReportData(tid,ym){
   });
   const ptsBy={};matches.forEach(x=>x.scorers.forEach(s=>{ptsBy[s.pid]=(ptsBy[s.pid]||0)+s.pts;}));
   const topScorers=Object.entries(ptsBy).map(([pid,pts])=>({p:pl(tid).find(x=>x.id===pid),pts})).filter(x=>x.p).sort((a,b)=>b.pts-a.pts).slice(0,3);
-  const monthEnd=ym+"-31";
   const injuries=[];pl(tid).forEach(p=>{
     const eps=[...(Array.isArray(p.injuryHistory)?p.injuryHistory:[]),...(p.injury&&p.injury.active?[{startDate:p.injury.startDate,endDate:null,active:true}]:[])];
-    eps.forEach(h=>{if(h&&h.startDate&&h.startDate<=monthEnd&&(!h.endDate||h.endDate>=ym+"-01"))injuries.push({p,h});});
+    eps.forEach(h=>{if(h&&h.startDate&&h.startDate<=R.to&&(!h.endDate||h.endDate>=R.from))injuries.push({p,h});});
   });
-  const incidents=[];pl(tid).forEach(p=>playerIncidents(p).forEach(i=>{if((i.date||"").startsWith(ym))incidents.push({p,i});}));
-  const mvps=mvpHistory(t).filter(v=>(v.date||"").startsWith(ym)).map(v=>({v,p:pl(tid).find(x=>x.id===v.playerId)})).filter(x=>x.p);
-  const low=withPct.filter(r=>r.pct<thr).sort((a,b)=>a.pct-b.pct);
-  const best=withPct.filter(r=>r.pct===100&&r.tot>0);
-  return{t,ym,thr,sess,opt,rows,avg,matches,topScorers,injuries,incidents,mvps,low,best};
+  const incidents=[];pl(tid).forEach(p=>playerIncidents(p).forEach(i=>{if(inR(i.date))incidents.push({p,i});}));
+  incidents.sort((a,b)=>(a.i.date||"").localeCompare(b.i.date||""));
+  const mvps=mvpHistory(t).filter(v=>inR(v.date)).map(v=>({v,p:pl(tid).find(x=>x.id===v.playerId)})).filter(x=>x.p);
+  return{t,tid,kind,ref,R,ym:R.ym,thr,isOpt,sess,opt,team,teamActive,guests,rows:[...team,...guests],avg,low,streaks,best,injured,
+    perSess,months,matches,topScorers,injuries,incidents,mvps,coaches:(t.coaches||[]).filter(Boolean)};
 }
-function _monthLabel(ym){try{const[y,m]=ym.split("-");const s=new Date(+y,+m-1,1).toLocaleDateString("es-ES",{month:"long",year:"numeric"});return s.charAt(0).toUpperCase()+s.slice(1);}catch(e){return ym;}}
-function _monthReportText(d){
-  const L=[];const nm=d.t?.name||"";
-  L.push(`📆 *Informe de ${_monthLabel(d.ym)}* — ${nm}`);
-  L.push("");
-  L.push(`🏋️ *Entrenamientos:* ${d.sess.length}${d.avg!==null?` · asistencia media ${d.avg}%`:""}`);
-  if(d.best.length)L.push(`⭐ Asistencia perfecta: ${d.best.map(r=>_shortName(r.p.name)).join(", ")}`);
-  if(d.low.length)L.push(`⚠️ Por debajo del ${d.thr}%: ${d.low.map(r=>_shortName(r.p.name)+" ("+r.pct+"%)").join(", ")}`);
-  if(d.opt.length){const v=d.opt.filter(e=>e.optType==="voluntario").length,tc=d.opt.length-v;L.push(`🙋 Voluntarios: ${v} · 🎯 Tecnificaciones: ${tc}`);}
-  if(d.matches.length){
+// Compatibilidad: el informe del mes de dev.121 es ahora el informe "month".
+function _monthReportData(tid,ym){return _attReportData(tid,"month",ym+"-01");}
+function _monthReportText(d){return _attReportText(d,{internal:true});}
+const _ATT_ST_TXT={present:["✅","Presente"],late:["⏱","Tarde"],absent:["❌","Ausente"],excused:["📋","Justificado"]};
+function _attReportText(d,o){
+  if(!d)return"";
+  o=o||{};const internal=!!o.internal;const feat=S.cfg.features||{};
+  const t=d.t,thr=d.thr,L=[],SEP="━━━━━━━━━━━━━━";
+  const num=p=>p.number!=null&&p.number!==""?"#"+p.number+" ":"";
+  const coaches=o.coachNames!=null?o.coachNames:d.coaches;
+  const realClub=S.clubName&&S.clubName!=="Kortline"?S.clubName:"";
+  L.push(`🏀 *${t.name}*${t.category?" · "+t.category:""}`);
+  if(d.kind==="day"){
+    const ot=d.isOpt?_optTypeOf(d.isOpt):null;
+    L.push(`📅 *${ot==="tecnificacion"?"Tecnificación · ":ot?"Entreno voluntario · ":"Asistencia · "}${d.R.period}*`);
+  }else L.push(`${{week:"🗓️",month:"📆",season:"🏆"}[d.kind]} *Informe de asistencia · ${d.R.period}*`);
+  coaches.forEach(c=>L.push(`👟 ${c}`));
+  L.push(SEP);
+  if(d.kind==="day"){
+    const data=d.sess[0].data,T=d.team;
+    const att=T.filter(r=>r.state==="present"||r.state==="late").length;
+    L.push(`📊 *Asistencia del equipo: ${pc(att,T.length)}%* (${att}/${T.length})`);
+    if(internal&&data._teamScore&&feat.teamScore)L.push(`⭐ Valoración del equipo: ${data._teamScore}/10 (${_scoreLabel(data._teamScore)})`);
+    const grp=(st,title,always)=>{
+      const g=T.filter(r=>r.state===st);if(!g.length&&!always)return;
+      L.push("");L.push(`${_ATT_ST_TXT[st][0]} *${title} (${g.length}):*`);
+      g.forEach(r=>{
+        let extra="";
+        if(st==="present"&&internal&&feat.playerScore){const ps=getPS(data,r.p.id);if(ps)extra=" ("+ps+"/10 ★)";}
+        if(st==="excused"&&internal){const jl=justShortLabel(data,r.p.id);if(jl)extra=" — "+jl;}
+        L.push(`  ${num(r.p)}${r.p.name}${extra}`);
+      });
+    };
+    grp("present","Presentes",true);grp("late","Tarde");grp("absent","Ausentes");grp("excused","Justificados");
+    if(d.guests.length){
+      L.push(SEP);L.push(`🔄 *Puntuales (${d.guests.length})* · no cuentan en el %`);
+      d.guests.forEach(r=>L.push(`  ${_ATT_ST_TXT[r.state]?.[0]||"✅"} ${num(r.p)}${r.p.name}${r.p.guestNote?" ("+r.p.guestNote+")":""}`));
+    }
+    if(internal){
+      const ex=[];
+      if(data._exercises&&feat.exercises)ex.push(`📋 Ejercicios: ${data._exercises}`);
+      if((data.drills||[]).length&&feat.exercises)ex.push(`🗂️ Del catálogo: ${data.drills.map(x=>x.name).join(", ")}`);
+      if(data._notes)ex.push(`📝 (Interno) ${data._notes}`);
+      // B-PLNOTE1: comentarios individuales, solo en el interno.
+      const pn=[...T,...d.guests].filter(r=>data[r.p.id+"_note"]).map(r=>`  ${num(r.p)}${r.p.name}: ${data[r.p.id+"_note"]}`);
+      if(pn.length)ex.push(`📝 (Interno) Comentarios del día:\n${pn.join("\n")}`);
+      if(ex.length){L.push(SEP);ex.forEach(x=>L.push(x));}
+    }
+  }else{
     const w=d.matches.filter(x=>x.res==="W").length,l=d.matches.filter(x=>x.res==="L").length;
-    L.push("");L.push(`🏀 *Partidos:* ${d.matches.length} (${w}V · ${l}D)`);
-    d.matches.forEach(x=>L.push(`• ${fdCompact(x.m.date)} vs ${x.m.rival||"Rival"}: ${x.ours!=null?x.ours+"-"+x.theirs:"sin resultado"}${x.res==="W"?" ✅":x.res==="L"?" ❌":""}`));
-    if(d.topScorers.length)L.push(`🔥 Máximas anotadoras: ${d.topScorers.map(x=>_shortName(x.p.name)+" "+x.pts).join(" · ")}`);
+    L.push(`📊 *Resumen*`);
+    L.push(`🏋️ *Entrenamientos:* ${d.sess.length}`);
+    L.push(`✅ *Asistencia media del equipo:* ${d.avg!=null?d.avg+"%":"—"}`);
+    if(d.best.length)L.push(`⭐ *Asistencia perfecta:* ${d.best.map(r=>_shortName(r.p.name)).join(", ")}`);
+    if(internal&&d.low.length)L.push(`⚠️ *Por debajo del ${thr}%:* ${d.low.length}`);
+    if(d.opt.length){const v=d.opt.filter(e=>e.optType!=="tecnificacion").length;L.push(`🙋 Voluntarios: ${v} · 🎯 Tecnificaciones: ${d.opt.length-v}`);}
+    if(d.matches.length)L.push(`🏀 *Partidos:* ${d.matches.length} (${w}V · ${l}D)`);
+    L.push(SEP);
+    L.push(`👥 *Plantilla (${d.teamActive.length})*`);
+    if(!d.teamActive.length)L.push("Sin entrenamientos en este periodo.");
+    d.teamActive.forEach(r=>L.push(`${r.isInj&&internal?"🚑":_attDot(r.pct,thr)} ${num(r.p)}${r.p.name} — ${r.pct!=null?r.pct+"%":"—"} (${r.att}/${r.tot})${r.optC?` · +${r.optC} opc.`:""}`));
+    if(d.guests.length){
+      L.push(SEP);L.push(`🔄 *Puntuales (${d.guests.length})* · aparte, no cuentan en la media`);
+      d.guests.forEach(r=>{const parts=[];if(r.tot)parts.push(`${r.att}/${r.tot} entreno${r.tot===1?"":"s"}`);if(r.optC)parts.push(`${r.optC} opcional${r.optC===1?"":"es"}`);L.push(`• ${num(r.p)}${r.p.name} — ${parts.join(" · ")}`);});
+    }
+    if(d.kind==="season"&&d.months.length){
+      L.push(SEP);L.push(`📅 *Mes a mes*`);
+      d.months.forEach(m=>L.push(`${_attDot(m.pct,thr)} ${_monthLabel(m.ym)} — ${m.pct!=null?m.pct+"%":"—"} · ${m.n} entreno${m.n===1?"":"s"}`));
+    }else if(d.kind!=="season"&&d.perSess.length){
+      L.push(SEP);L.push(`📅 *Día a día*`);
+      d.perSess.forEach(s=>{
+        L.push(`${_attDot(s.pct,thr)} ${cap(fd(s.date,true))} — ${s.pct!=null?s.pct+"%":"—"} (${s.att}/${s.tot})${internal&&s.teamScore&&feat.teamScore?" · ⭐"+s.teamScore:""}`);
+        if(internal&&s.exercises&&feat.exercises)L.push(`   📋 ${s.exercises.slice(0,80)}`);
+        if(internal&&s.notes)L.push(`   📝 ${s.notes}`);
+      });
+    }
+    if(d.matches.length){
+      L.push(SEP);L.push(`🏀 *Partidos (${d.matches.length})* · ${w}V ${l}D`);
+      if(d.kind!=="season"||d.matches.length<=12)d.matches.forEach(x=>L.push(`• ${fdCompact(x.m.date)} vs ${x.m.rival||"Rival"}: ${x.ours!=null?x.ours+"-"+x.theirs:"pendiente"}${x.res==="W"?" ✅":x.res==="L"?" ❌":""}`));
+      if(d.topScorers.length)L.push(`🔥 Máximas anotadoras: ${d.topScorers.map(x=>_shortName(x.p.name)+" "+x.pts).join(" · ")}`);
+    }
+    if(internal&&(d.low.length||d.streaks.length||d.injured.length||d.incidents.length)){
+      L.push(SEP);L.push(`⚠️ *A vigilar (uso interno)*`);
+      d.low.forEach(r=>L.push(`🔴 ${r.p.name} — ${r.pct!=null?r.pct+"%":"—"}${r.isInj?" (🚑 ya en riesgo al lesionarse)":` (por debajo del ${thr}%${d.kind==="season"?", riesgo FEB":""})`}`));
+      d.streaks.forEach(r=>L.push(`📉 ${r.p.name} — ${r.streak} faltas seguidas`));
+      d.injured.forEach(r=>L.push(`🚑 ${r.p.name} — de baja por lesión${r.injStart?" desde "+fdCompact(r.injStart):""}`));
+      d.incidents.forEach(x=>L.push(`❗ ${fdCompact(x.i.date)} ${x.p.name} — ${x.i.category||"incidencia"}${x.i.note?": "+x.i.note:""}`));
+    }
+    if(d.mvps.length){L.push(SEP);L.push(`🏆 *MVP:* ${d.mvps.map(x=>_shortName(x.p.name)).join(", ")}`);}
   }
-  if(d.mvps.length){L.push("");L.push(`🏆 MVP: ${d.mvps.map(x=>_shortName(x.p.name)).join(", ")}`);}
+  L.push("");L.push(`_${realClub||t.name}_`);
   return L.join("\n");
 }
-function openMonthReportModal(){
-  const tid=S.teamId;if(!tid)return;
-  const all=_teamSessionEntries(tid,{includeOptional:true}).map(e=>e.date.slice(0,7));
-  const ms=mlist(tid).map(m=>(m.date||"").slice(0,7)).filter(Boolean);
-  const months=[...new Set([td().slice(0,7),...all,...ms])].sort().reverse();
-  document.getElementById("m-month-report")?.remove();
-  const el=document.createElement("div");el.id="m-month-report";
+// ── PDF ─────────────────────────────────────────────────────────────────
+function _attReportPDF(d,o){
+  if(typeof window.jspdf==="undefined"){toast("⚠️ PDF no disponible (cargando...)");return null;}
+  if(!d){toast("⚠️ No hay datos para el informe");return null;}
+  o=o||{};const internal=o.internal!==false;const feat=S.cfg.features||{};
+  const jsPDF=_safeJsPDF();
+  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  const W=210,M=14,CW=W-2*M,BOTTOM=280;
+  const NAVY=[13,34,68],ORANGE=[240,99,24],INK=[30,41,59],MUTED=[100,116,139],LINE=[226,232,240],SOFT=[246,248,251],
+    PURPLE=[109,40,217],GOOD=[22,163,74],MID=[217,119,6],BAD=[220,38,38],GREY=[148,163,184],WHITE=[255,255,255];
+  const t=d.t,thr=d.thr,isDay=d.kind==="day";
+  const colOf=v=>v==null?GREY:v>=90?GOOD:v>=thr?MID:BAD;
+  const realClub=S.clubName&&S.clubName!=="Kortline"?S.clubName:"";
+  const numTxt=p=>p.number!=null&&p.number!==""?String(p.number):"—";
+  // ── Cabecera
+  doc.setFillColor(...NAVY);doc.rect(0,0,W,38,"F");
+  doc.setFillColor(...ORANGE);doc.rect(0,38,W,1.6,"F");
+  let tx=M;
+  if(S.clubLogo&&/^data:image\/(png|jpe?g)/i.test(S.clubLogo)){
+    try{doc.addImage(S.clubLogo,/png/i.test(S.clubLogo.slice(0,20))?"PNG":"JPEG",M,8,22,22);tx=M+27;}catch(e){tx=M;}
+  }
+  const rightW=70;
+  doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(...ORANGE);
+  doc.text((realClub||"Kortline").toUpperCase(),tx,12);
+  doc.setFontSize(18);doc.setTextColor(...WHITE);
+  doc.text(doc.splitTextToSize(t.name||"",W-tx-M-rightW)[0]||"",tx,21);
+  doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(186,204,230);
+  const subL=[t.category||"",d.coaches.length?(d.coaches.length>1?"Entrenadores: ":"Entrenador: ")+d.coaches.join(", "):""].filter(Boolean);
+  subL.forEach((s,i)=>doc.text(doc.splitTextToSize(s,W-tx-M-rightW)[0],tx,27.5+i*4.5));
+  const kindLbl=isDay?(d.isOpt?(_optTypeOf(d.isOpt)==="tecnificacion"?"TECNIFICACIÓN":"ENTRENO VOLUNTARIO"):"ASISTENCIA DEL DÍA"):{week:"INFORME SEMANAL",month:"INFORME MENSUAL",season:"INFORME DE TEMPORADA"}[d.kind];
+  doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(...ORANGE);doc.text(kindLbl,W-M,12,{align:"right"});
+  doc.setFontSize(isDay?10:12);doc.setTextColor(...WHITE);
+  doc.text(doc.splitTextToSize(d.R.period,rightW),W-M,19,{align:"right"});
+  doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(186,204,230);
+  if(d.kind==="season"&&d.R.first)doc.text(`${fdCompact(d.R.first)} – ${fdCompact(d.R.last)}`,W-M,28,{align:"right"});
+  doc.text("Generado el "+new Date().toLocaleDateString("es-ES"),W-M,33,{align:"right"});
+  // ── Tarjetas de resumen
+  let y=46;
+  const T=d.team;
+  let kpis;
+  if(isDay){
+    const att=T.filter(r=>r.state==="present"||r.state==="late").length,p=T.length?pc(att,T.length):null;
+    kpis=[["Asistencia",p!=null?p+"%":"—",colOf(p)],["Presentes",`${att}/${T.length}`,NAVY],["Ausentes",String(T.filter(r=>r.state==="absent").length),T.some(r=>r.state==="absent")?BAD:NAVY],["Justificados",String(T.filter(r=>r.state==="excused").length),NAVY]];
+  }else{
+    kpis=[["Asistencia media",d.avg!=null?d.avg+"%":"—",colOf(d.avg)],["Entrenamientos",String(d.sess.length),NAVY],["Jugadores",String(d.teamActive.length)+(d.guests.length?` +${d.guests.length}`:""),NAVY],[d.kind==="season"?"En riesgo FEB":`Por debajo ${thr}%`,String(d.low.length),d.low.length?BAD:GOOD]];
+  }
+  const kw=(CW-3*4)/4;
+  kpis.forEach(([lbl,val,col],i)=>{
+    const x=M+i*(kw+4);
+    doc.setFillColor(...SOFT);doc.setDrawColor(...LINE);doc.setLineWidth(0.2);doc.roundedRect(x,y,kw,21,2,2,"FD");
+    doc.setFillColor(...col);doc.rect(x,y+3,1.3,15,"F");
+    doc.setFont("helvetica","bold");doc.setFontSize(17);doc.setTextColor(...col);doc.text(val,x+5,y+11);
+    doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...MUTED);doc.text(lbl.toUpperCase(),x+5,y+17);
+  });
+  y+=21+5;
+  if(!isDay&&d.guests.length){doc.setFontSize(7.5);doc.setTextColor(...MUTED);doc.text(`Jugadores: ${d.teamActive.length} de la plantilla + ${d.guests.length} puntual${d.guests.length===1?"":"es"} (aparte, sin contar en la media).`,M,y);y+=4;}
+  // ── Utilidades
+  const ensure=h=>{if(y+h>BOTTOM){doc.addPage();y=18;}};
+  const section=(title,note,col)=>{
+    ensure(22);y+=4;
+    doc.setFillColor(...(col||ORANGE));doc.rect(M,y-3.8,1.5,5,"F");
+    doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(...NAVY);doc.text(title.toUpperCase(),M+4,y);
+    if(note){doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...MUTED);doc.text(note,W-M,y,{align:"right",maxWidth:110});}
+    y+=3;
+  };
+  const drawBar=(c,v)=>{
+    if(v==null||v==="")return;
+    const bx=c.cell.x+2,bw=c.cell.width-4,bh=2.8,by=c.cell.y+c.cell.height/2-bh/2;
+    doc.setFillColor(...LINE);doc.roundedRect(bx,by,bw,bh,1.2,1.2,"F");
+    const fw=bw*Math.max(0,Math.min(100,+v))/100;
+    if(fw>0.3){doc.setFillColor(...colOf(+v));doc.roundedRect(bx,by,fw,bh,1.2,1.2,"F");}
+    const tx2=bx+bw*thr/100;doc.setDrawColor(...NAVY);doc.setLineWidth(0.35);doc.line(tx2,by-0.9,tx2,by+bh+0.9);
+  };
+  const table=(head,body,cfg)=>{
+    cfg=cfg||{};
+    doc.autoTable({startY:y,head:[head],body,theme:"grid",margin:{left:M,right:M,top:16,bottom:18},
+      styles:{font:"helvetica",fontSize:8.5,cellPadding:{top:1.9,bottom:1.9,left:2,right:2},textColor:INK,lineColor:LINE,lineWidth:0.15,valign:"middle"},
+      headStyles:{fillColor:cfg.headColor||NAVY,textColor:255,fontStyle:"bold",fontSize:7.8,halign:"center"},
+      alternateRowStyles:{fillColor:SOFT},
+      columnStyles:cfg.columnStyles||{},
+      didParseCell:c=>{
+        if(c.section==="head"&&cfg.leftHead&&cfg.leftHead.includes(c.column.index))c.cell.styles.halign="left";
+        if(c.section!=="body")return;
+        if(cfg.barCol===c.column.index)c.cell.text=[""];
+        if(cfg.pctCol===c.column.index){const v=parseInt(c.cell.raw,10);c.cell.styles.textColor=isNaN(v)?GREY:colOf(v);c.cell.styles.fontStyle="bold";}
+        if(cfg.parse)cfg.parse(c);
+      },
+      didDrawCell:c=>{if(c.section==="body"&&cfg.barCol===c.column.index)drawBar(c,c.cell.raw);}
+    });
+    y=doc.lastAutoTable.finalY+4;
+  };
+  const C=(o2)=>Object.assign({halign:"center"},o2||{});
+  // ── Plantilla
+  const ST={present:["Presente",GOOD],late:["Tarde",MID],absent:["Ausente",BAD],excused:["Justificado",[71,85,105]]};
+  const dayTable=(rows,headColor)=>{
+    const data=d.sess[0].data;
+    const head=["#","Jugador","Estado"];if(internal)head.push("Motivo / comentario");
+    table(head,rows.map(r=>{
+      const row=[numTxt(r.p),r.p.name+(r.guest&&r.p.guestNote?` (${r.p.guestNote})`:""),ST[r.state]?.[0]||"Presente"];
+      if(internal){const bits=[];if(r.state==="excused"){const jl=justShortLabel(data,r.p.id);if(jl)bits.push(jl);}
+        if(feat.playerScore){const ps=getPS(data,r.p.id);if(ps)bits.push("Valoración "+ps+"/10");}
+        if(data[r.p.id+"_note"])bits.push(data[r.p.id+"_note"]);row.push(bits.join(" · "));}
+      return row;
+    }),{headColor,leftHead:[1,3],columnStyles:{0:C({cellWidth:10}),1:{cellWidth:internal?62:"auto",fontStyle:"bold"},2:C({cellWidth:26,fontStyle:"bold"}),3:{textColor:MUTED,fontSize:7.8}},
+      parse:c=>{if(c.column.index===2){const k=Object.keys(ST).find(k=>ST[k][0]===c.cell.raw);if(k)c.cell.styles.textColor=ST[k][1];}}});
+  };
+  const showScore=internal&&feat.playerScore&&T.some(r=>r.avgScore);
+  const showOpt=[...T,...d.guests].some(r=>r.optC);
+  const periodTable=(rows,headColor)=>{
+    const head=["#","Jugador","Asist.","Pres.","Tarde","Aus.","Just.","%",""];
+    if(showOpt)head.push("Opc.");if(showScore)head.push("Val.");
+    const barCol=8;
+    table(head,rows.map(r=>{
+      const name=r.p.name+(r.isInj&&internal?"  (lesión)":"")+(r.guest&&r.p.guestNote?` (${r.p.guestNote})`:"");
+      const row=[numTxt(r.p),name,r.tot?`${r.att}/${r.tot}`:"—",r.pr,r.la,r.ab,r.ex,r.pct!=null?r.pct+"%":"—",r.pct];
+      if(showOpt)row.push(r.optC||"—");if(showScore)row.push(r.avgScore||"—");
+      return row;
+    }),{headColor,leftHead:[1],pctCol:7,barCol,columnStyles:{0:C({cellWidth:9}),1:{fontStyle:"bold"},2:C({cellWidth:14}),3:C({cellWidth:11}),4:C({cellWidth:11}),5:C({cellWidth:11}),6:C({cellWidth:11}),7:C({cellWidth:13}),8:{cellWidth:28},9:C({cellWidth:11}),10:C({cellWidth:11})},
+      parse:c=>{if(c.column.index===1&&/\(lesión\)/.test(c.cell.raw||""))c.cell.styles.textColor=[71,105,160];if(c.column.index===5&&+c.cell.raw>0)c.cell.styles.textColor=BAD;}});
+  };
+  section(isDay?"Plantilla":"Asistencia de la plantilla",isDay?"":`Ordenado por %. La raya marca el ${thr}%.`);
+  if(!T.length&&!isDay){doc.setFontSize(9);doc.setTextColor(...MUTED);doc.text("Sin entrenamientos en este periodo.",M,y+4);y+=10;}
+  else if(isDay)dayTable(T);else periodTable(d.teamActive);
+  // ── Puntuales (aparte)
+  if(d.guests.length){
+    section(`Puntuales (${d.guests.length})`,"Aparte: no cuentan en la media del equipo ni en el riesgo FEB",PURPLE);
+    if(isDay)dayTable(d.guests,PURPLE);else periodTable(d.guests,PURPLE);
+  }
+  // ── Día a día / mes a mes
+  if(!isDay&&d.kind!=="season"&&d.perSess.length){
+    section("Día a día","Solo la plantilla");
+    const showTS=internal&&feat.teamScore&&d.perSess.some(s=>s.teamScore);
+    const head=["Fecha","Asistencia","%",""];if(showTS)head.push("Val.");if(internal)head.push("Notas");
+    table(head,d.perSess.map(s=>{const r=[cap(fd(s.date,true)),`${s.att}/${s.tot}`,s.pct!=null?s.pct+"%":"—",s.pct];if(showTS)r.push(s.teamScore||"—");if(internal)r.push([s.notes,s.exercises&&feat.exercises?"Ejercicios: "+s.exercises:""].filter(Boolean).join(" · ").slice(0,140));return r;}),
+      {leftHead:[0,internal?head.length-1:-1],pctCol:2,barCol:3,columnStyles:{0:{cellWidth:30,fontStyle:"bold"},1:C({cellWidth:20}),2:C({cellWidth:14}),3:internal?{cellWidth:32}:{},4:showTS?C({cellWidth:11}):{textColor:MUTED,fontSize:7.6},5:{textColor:MUTED,fontSize:7.6}}});
+  }
+  if(d.kind==="season"&&d.months.length){
+    section("Mes a mes","Solo la plantilla");
+    table(["Mes","Entrenos","Asistencia","%",""],d.months.map(m=>[_monthLabel(m.ym),m.n,`${m.att}/${m.tot}`,m.pct!=null?m.pct+"%":"—",m.pct]),
+      {leftHead:[0],pctCol:3,barCol:4,columnStyles:{0:{cellWidth:44,fontStyle:"bold"},1:C({cellWidth:22}),2:C({cellWidth:26}),3:C({cellWidth:16})}});
+  }
+  // ── Partidos
+  if(d.matches.length){
+    const w=d.matches.filter(x=>x.res==="W").length,l=d.matches.filter(x=>x.res==="L").length;
+    section(`Partidos (${d.matches.length})`,`${w} victoria${w===1?"":"s"} · ${l} derrota${l===1?"":"s"}`);
+    table(["Fecha","Rival","Lugar","Resultado","","Máx. anotadora"],d.matches.map(x=>{const top=x.scorers[0];const tp=top?pl(d.tid).find(p=>p.id===top.pid):null;
+      return[fdCompact(x.m.date),x.m.rival||"Rival",x.m.location==="away"?"Fuera":"Casa",x.ours!=null?`${x.ours} - ${x.theirs}`:"—",x.res==="W"?"Victoria":x.res==="L"?"Derrota":x.res==="D"?"Empate":"Pendiente",tp?`${tp.name} (${top.pts})`:"—"];}),
+      {leftHead:[1,5],columnStyles:{0:C({cellWidth:16}),2:C({cellWidth:15}),3:C({cellWidth:20,fontStyle:"bold"}),4:C({cellWidth:20})},
+       parse:c=>{if(c.column.index===4)c.cell.styles.textColor=c.cell.raw==="Victoria"?GOOD:c.cell.raw==="Derrota"?BAD:MUTED;}});
+    if(d.topScorers.length){ensure(8);doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...INK);doc.text("Máximas anotadoras: "+d.topScorers.map(x=>`${x.p.name} (${x.pts})`).join(" · "),M,y+1);y+=6;}
+  }
+  // ── A vigilar (interno)
+  if(internal&&!isDay){
+    const al=[];
+    d.low.forEach(r=>al.push([r.isInj?"Riesgo (lesionada)":d.kind==="season"?"Riesgo FEB":`< ${thr}%`,r.p.name,r.isInj?`Ya estaba por debajo al lesionarse (${r.p.injury?.snapshotPct??"—"}%)`:`${r.pct}% (${r.att}/${r.tot})`]));
+    d.streaks.forEach(r=>al.push(["Racha",r.p.name,`${r.streak} faltas seguidas sin justificar`]));
+    d.injured.forEach(r=>al.push(["Lesión",r.p.name,`De baja${r.injStart?" desde "+fdCompact(r.injStart):""}${injuryOriginLabel(r.p)?" · "+injuryOriginLabel(r.p):""}`]));
+    if(al.length){section("A vigilar","Uso interno",BAD);table(["Aviso","Jugador","Detalle"],al,{headColor:BAD,leftHead:[0,1,2],columnStyles:{0:{cellWidth:32,fontStyle:"bold"},1:{cellWidth:52}}});}
+  }
+  // ── Lesiones, incidencias y MVP del periodo
+  const extra=[];
+  if(internal){
+    d.injuries.forEach(x=>extra.push(["Lesión",x.p.name,`${x.h.startDate?fdCompact(x.h.startDate):"?"} → ${x.h.endDate?fdCompact(x.h.endDate):"en curso"}`]));
+    d.incidents.forEach(x=>extra.push(["Incidencia",x.p.name,`${fdCompact(x.i.date)} · ${x.i.category||""}${x.i.note?" · "+x.i.note:""}`]));
+  }
+  d.mvps.forEach(x=>extra.push(["MVP",x.p.name,fdCompact(x.v.date)+(x.v.note?" · "+x.v.note:"")]));
+  if(extra.length){section(internal?"Lesiones, incidencias y MVP":"MVP");table(["Tipo","Jugador","Detalle"],extra,{leftHead:[0,1,2],columnStyles:{0:{cellWidth:26,fontStyle:"bold"},1:{cellWidth:52}}});}
+  // ── Notas del día (interno)
+  if(isDay&&internal){
+    const data=d.sess[0].data,ls=[];
+    if(data._teamScore&&feat.teamScore)ls.push(`Valoración del equipo: ${data._teamScore}/10 (${_scoreLabel(data._teamScore)})`);
+    if(data._exercises&&feat.exercises)ls.push("Ejercicios: "+data._exercises);
+    if((data.drills||[]).length&&feat.exercises)ls.push("Del catálogo: "+data.drills.map(x=>x.name).join(", "));
+    if(data._notes)ls.push("Notas: "+data._notes);
+    if(ls.length){
+      section("Notas del entrenamiento","Uso interno");
+      doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(...INK);
+      ls.forEach(s=>{const lines=doc.splitTextToSize(s,CW);ensure(lines.length*4.4+2);doc.text(lines,M,y+3);y+=lines.length*4.4+2;});
+    }
+  }
+  // ── Pie
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){
+    doc.setPage(i);
+    doc.setDrawColor(...LINE);doc.setLineWidth(0.3);doc.line(M,286,W-M,286);
+    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(...GREY);
+    doc.text(`${realClub||"Kortline"} · ${t.name||""}`,M,291);
+    doc.text(isDay?"Los puntuales no cuentan en el % del equipo":`Verde: 90% o más · Ámbar: ${thr}-89% · Rojo: menos del ${thr}% · Las justificadas cuentan en el total`,W/2,291,{align:"center"});
+    doc.text(`Pág. ${i}/${n}`,W-M,291,{align:"right"});
+  }
+  const fn=(t.name||"equipo").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+  const suf=isDay?d.R.from:d.kind==="week"?"semana_"+d.R.from:d.kind==="month"?d.R.ym:"temporada";
+  doc.save(`${fn}_asistencia_${suf}${internal?"":"_familias"}.pdf`);
+  toast(`📄 PDF descargado · ${_ATT_KIND_LABEL[d.kind].toLowerCase()}`);
+  return doc;
+}
+// Atajos de siempre (se mantienen los nombres: los usan botones y tests).
+function exportPDF(){return _attReportPDF(_attReportData(S.teamId,"season"),{internal:true});}
+function exportMonthReportPDF(ym){return _attReportPDF(_attReportData(S.teamId,"month",(ym||td().slice(0,7))+"-01"),{internal:true});}
+function exportDayReportPDF(date,isOpt){return _attReportPDF(_attReportData(S.teamId,"day",date||S.date,{isOpt}),{internal:true});}
+function exportWeekReportPDF(date){return _attReportPDF(_attReportData(S.teamId,"week",date||S.date),{internal:true});}
+// ── Ventana "Informes de asistencia" ──────────────────────────────────────
+let _repState={kind:"month",ref:null,internal:true};
+function openMonthReportModal(){openAttReportModal("month");}
+function openAttReportModal(kind,ref){
+  if(!S.teamId)return;
+  _repState={kind:_ATT_KIND_LABEL[kind]?kind:"month",ref:ref||null,internal:_repState.internal!==false};
+  document.getElementById("m-att-report")?.remove();
+  const el=document.createElement("div");el.id="m-att-report";
   el.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.88);z-index:9999;display:flex;align-items:flex-end;justify-content:center;";
   el.onclick=e=>{if(e.target===el)el.remove();};
-  el.innerHTML=`<div class="modal"><div class="mhandle"></div>
-    <div class="mtitle">📆 Informe del mes</div>
-    <div class="msub">Resumen de un mes del equipo: entrenamientos y asistencia, voluntarios, partidos, lesiones, incidencias y MVP.</div>
-    <div class="fg"><label class="fl">Mes</label><select class="fi" id="mr-month" onchange="_refreshMonthReportPreview()">${months.map(m=>`<option value="${m}">${_monthLabel(m)}</option>`).join("")}</select></div>
-    <div id="mr-preview" class="share-preview" style="white-space:pre-wrap;max-height:34vh;overflow:auto;margin-bottom:12px"></div>
-    <div style="display:flex;gap:8px">
-      <button class="btn-xpdf" style="flex:1" onclick="exportMonthReportPDF(document.getElementById('mr-month').value)">📄 PDF</button>
-      <button class="btn-wa" style="flex:1;margin:0" onclick="shareText(document.getElementById('mr-preview').innerText)">💬 WhatsApp</button>
-    </div>
-    <button class="btn-s" onclick="document.getElementById('m-month-report').remove()" style="margin-top:8px">Cerrar</button>
-  </div>`;
   document.body.appendChild(el);
-  _refreshMonthReportPreview();
+  _renderAttReportModal();
 }
-function _refreshMonthReportPreview(){
-  const ym=document.getElementById("mr-month")?.value;const pv=document.getElementById("mr-preview");
-  if(!ym||!pv)return;
-  pv.textContent=_monthReportText(_monthReportData(S.teamId,ym));
+function _repRefOptions(kind){
+  const tid=S.teamId,today=td();
+  const off=_teamSessionEntries(tid).map(e=>e.date).sort().reverse();
+  if(kind==="week"){
+    const ws=[...new Set([_weekMonday(today),...off.map(_weekMonday)])].sort().reverse();
+    return ws.map(w=>{const n=off.filter(d=>_weekMonday(d)===w).length;return[w,`Semana del ${_fdDM(w)} al ${_fdDM(_addDaysISO(w,6))}${n?` · ${n} entr.`:""}`];});
+  }
+  if(kind==="month"){
+    const ms=[...new Set([today.slice(0,7),...off.map(d=>d.slice(0,7)),...mlist(tid).map(m=>(m.date||"").slice(0,7)).filter(Boolean)])].sort().reverse();
+    return ms.map(m=>[m+"-01",_monthLabel(m)]);
+  }
+  return[];
 }
-function exportMonthReportPDF(ym){
-  if(typeof window.jspdf==="undefined"){toast("⚠️ PDF no disponible (cargando...)");return;}
-  const d=_monthReportData(S.teamId,ym);
-  const jsPDF=_safeJsPDF();
-  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
-  const head=(title,y)=>{doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(13,34,68);doc.text(title,14,y);return y+3;};
-  doc.setFillColor(13,34,68);doc.rect(0,0,210,30,"F");
-  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(18);doc.text(`Informe de ${_monthLabel(ym)}`,14,14);
-  doc.setFontSize(11);doc.setFont("helvetica","normal");doc.text(`${d.t?.name||""}${d.t?.category?" · "+d.t.category:""}`,14,22);
-  doc.setFontSize(9);doc.text("Generado: "+new Date().toLocaleDateString("es-ES"),196,22,{align:"right"});
-  let y=40;
-  const w=d.matches.filter(x=>x.res==="W").length,l=d.matches.filter(x=>x.res==="L").length;
-  const kpis=[["Entrenamientos",String(d.sess.length)],["Asistencia media",d.avg!==null?d.avg+"%":"—"],["Partidos",d.matches.length?`${d.matches.length} (${w}V-${l}D)`:"0"],["Voluntarios/tecnif.",String(d.opt.length)]];
-  kpis.forEach((k,i)=>{const x=14+i*46;doc.setDrawColor(220,226,236);doc.roundedRect(x,y-6,43,18,2,2);doc.setTextColor(240,99,24);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text(k[1],x+3,y+3);doc.setTextColor(100,116,139);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(k[0],x+3,y+9);});
-  y+=22;
-  y=head("Asistencia por jugadora",y);
-  doc.autoTable({startY:y,head:[["#","Jugadora","Entrenos","Pres.","Aus.","Tarde","Just.","%","Volunt."]],
-    body:d.rows.map(r=>[r.p.number!=null?r.p.number:"—",r.p.name,r.tot,r.pr,r.ab,r.la,r.ex,r.pct!==null?r.pct+"%":"—",r.optC||"—"]),
-    styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:[13,34,68]},columnStyles:{0:{cellWidth:12,halign:"center"},7:{fontStyle:"bold"}},
-    didParseCell:(c)=>{if(c.section==="body"&&c.column.index===7){const v=parseInt(c.cell.raw,10);if(!isNaN(v))c.cell.styles.textColor=v>=90?[22,163,74]:v>=d.thr?[217,119,6]:[220,38,38];}}});
-  y=doc.lastAutoTable.finalY+8;
-  if(d.low.length){doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(220,38,38);doc.text(`Por debajo del ${d.thr}%: `+d.low.map(r=>r.p.name+" ("+r.pct+"%)").join(", "),14,y,{maxWidth:182});y+=8;}
-  if(d.matches.length){
-    if(y>240){doc.addPage();y=20;}
-    y=head("Partidos",y);
-    doc.autoTable({startY:y,head:[["Fecha","Rival","Resultado","","Máx. anotadora"]],
-      body:d.matches.map(x=>{const top=x.scorers[0];const tp=top?pl(S.teamId).find(p=>p.id===top.pid):null;return[fdCompact(x.m.date),x.m.rival||"Rival",x.ours!=null?`${x.ours} - ${x.theirs}`:"—",x.res==="W"?"Victoria":x.res==="L"?"Derrota":x.res==="D"?"Empate":"",tp?`${tp.name} (${top.pts})`:"—"];}),
-      styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:[13,34,68]}});
-    y=doc.lastAutoTable.finalY+6;
-    if(d.topScorers.length){doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(51,65,85);doc.text("Máximas anotadoras del mes: "+d.topScorers.map(x=>x.p.name+" "+x.pts).join(" · "),14,y);y+=8;}
+function _renderAttReportModal(){
+  const el=document.getElementById("m-att-report");if(!el)return;
+  const st=_repState,tid=S.teamId;
+  if(st.kind==="day"&&!st.ref)st.ref=S.date||td();
+  const opts=_repRefOptions(st.kind);
+  if((st.kind==="week"||st.kind==="month")&&(!st.ref||!opts.some(o=>o[0]===(st.kind==="week"?_weekMonday(st.ref):st.ref.slice(0,7)+"-01")))){
+    // por defecto: el periodo más reciente con entrenamientos
+    const withData=opts.find(o=>/entr\./.test(o[1]))||opts[0];
+    st.ref=st.kind==="week"?(withData?withData[0]:td()):(()=>{const off=_teamSessionEntries(tid).map(e=>e.date).sort().reverse();return(off[0]||td()).slice(0,7)+"-01";})();
   }
-  const extra=[];
-  d.injuries.forEach(x=>extra.push(["Lesión",x.p.name,`${x.h.startDate?fdCompact(x.h.startDate):"?"} → ${x.h.endDate?fdCompact(x.h.endDate):"en curso"}`]));
-  d.incidents.forEach(x=>extra.push(["Incidencia",x.p.name,`${fdCompact(x.i.date)} · ${x.i.category||""}${x.i.note?" · "+x.i.note:""}`]));
-  d.mvps.forEach(x=>extra.push(["MVP",x.p.name,fdCompact(x.v.date)+(x.v.note?" · "+x.v.note:"")]));
-  if(extra.length){if(y>240){doc.addPage();y=20;}y=head("Lesiones, incidencias y MVP",y);doc.autoTable({startY:y,head:[["Tipo","Jugadora","Detalle"]],body:extra,styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:[13,34,68]}});}
-  const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(148,163,184);doc.text(`${S.clubName||"Kortline"} · Informe mensual · Pág. ${i}/${pages}`,14,290);}
-  const safe=(d.t?.name||"equipo").toLowerCase().replace(/[^a-z0-9]+/g,"_");
-  doc.save(`${safe}_informe_${ym}.pdf`);
-  toast("📄 Informe de "+_monthLabel(ym)+" descargado");
-}
-function exportPDF(){
-  if(typeof window.jspdf==="undefined"){toast("⚠️ PDF no disponible (cargando...)");return;}
-  const jsPDF=_safeJsPDF();
-  const t=S.teams.find(x=>x.id===S.teamId);
-  // v3.0.0-dev · B-GUEST2: informe de asistencia de TEMPORADA -- los
-  // puntuales de partido (matchOnly) no entrenan, no pintan nada aquí
-  // (ellos salen en la exportación de partidos, no en la de asistencia).
-  const players=pl(S.teamId).filter(p=>!p.matchOnly);
-  // v3.0.0-dev.55 · B-SEASON1: informe de TEMPORADA -- se excluye la
-  // pretemporada de raíz (no hay tabla día a día en este PDF, todo lo que
-  // usa allSess de aquí en adelante es agregado de temporada).
-  const allSess=_teamSessionEntries(S.teamId).filter(s=>_isDateInSeason(s.date)).sort((a,b)=>a.date.localeCompare(b.date));
-  const thr=S.cfg.riskThreshold;
-  const sf=S.sf||"all";
-  // Pre-calcula stats por jugador respetando fecha de alta
-  const pStats=players.map(p=>{
-    const c=_countAttAll(p,allSess,S.teamId);
-    let streak=0;
-    for(const s of [...allSess].reverse()){const v=s.data[p.id]||"present";if(v==="absent")streak++;else break;}
-    let scoreSum=0,scoreCnt=0;
-    allSess.forEach(s=>{const sc=s.data[p.id+"_score"];if(sc){scoreSum+=sc;scoreCnt++;}});
-    const isInj=isInjured(p);
-    const wasAtRisk=injuryWasAtRisk(p);
-    const pct=c.tot>0?pc(c.pr+c.la,c.tot):0;
-    return{...p,pr:c.pr,ab:c.ab,la:c.la,ex:c.ex,tot:c.tot,streak,pct,isInj,wasAtRisk,avgScore:scoreCnt>0?(scoreSum/scoreCnt).toFixed(1):"—"};
-  });
-  // Filtro activo (riesgo / racha) — respeta lo seleccionado en pantalla.
-  // Riesgo incluye lesionados que ya estaban por debajo del umbral al lesionarse.
-  const filtered=sf==="risk"?pStats.filter(p=>(!p.isInj&&p.pct<thr&&p.tot>0)||(p.isInj&&p.wasAtRisk))
-    :sf==="str"?pStats.filter(p=>!p.isInj&&p.streak>=2)
-    :pStats;
-  const filterLabel=sf==="risk"?" · Filtro: Riesgo FEB":sf==="str"?" · Filtro: Racha de ausencias":"";
-  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
-  // ── Header band
-  doc.setFillColor(13,34,68);
-  doc.rect(0,0,210,42,"F");
-  doc.setFillColor(240,99,24);
-  doc.rect(0,38,210,4,"F");
-  doc.setFont("helvetica","bold");
-  doc.setFontSize(24);doc.setTextColor(240,99,24);
-  doc.text(S.clubName,14,16);
-  doc.setFontSize(15);doc.setTextColor(240,244,255);
-  doc.text(t?.name||"",14,27);
-  doc.setFontSize(9);doc.setTextColor(122,156,200);
-  const period=allSess.length?`${fd(allSess[0].date,true)} — ${fd(allSess[allSess.length-1].date,true)}`:"Sin sesiones";
-  doc.text(`${t?.category||""} · ${allSess.length} sesiones · ${period}${filterLabel}`,14,35);
-  doc.setFontSize(8);doc.setTextColor(122,156,200);
-  doc.text(`Generado: ${new Date().toLocaleDateString("es-ES",{weekday:"long",year:"numeric",month:"long",day:"numeric"})}`,170,10,{align:"right"});
-  // ── Summary boxes — media ponderada por jugador-sesiones activas, excluyendo lesionados del riesgo
-  const sumPr=pStats.reduce((a,p)=>a+p.pr+p.la,0);
-  const sumPs=pStats.reduce((a,p)=>a+p.tot,0);
-  const avgPct=pc(sumPr,sumPs);
-  const atRisk=pStats.filter(p=>(!p.isInj&&p.pct<thr&&p.tot>0)||(p.isInj&&p.wasAtRisk)).length;
-  const boxes=[["Sesiones",allSess.length],[`Jugadores`,players.length],[`Asistencia media`,avgPct+"%"],[`En riesgo FEB`,atRisk]];
-  boxes.forEach(([l,v],i)=>{
-    const x=14+i*48;
-    doc.setFillColor(17,31,52);doc.roundedRect(x,46,44,22,3,3,"F");
-    doc.setFont("helvetica","bold");doc.setFontSize(16);doc.setTextColor(240,99,24);
-    doc.text(String(v),x+22,56,{align:"center"});
-    doc.setFontSize(7);doc.setTextColor(122,156,200);
-    doc.text(l,x+22,63,{align:"center"});
-  });
-  // ── Player table
-  doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(240,99,24);
-  const tableTitle=sf==="risk"?"ESTADÍSTICAS — JUGADORES EN RIESGO FEB":sf==="str"?"ESTADÍSTICAS — JUGADORES CON RACHA DE AUSENCIAS":"ESTADÍSTICAS DE TEMPORADA — POR JUGADOR";
-  doc.text(tableTitle,14,76);
-  const rows=[...filtered].sort((a,b)=>b.pct-a.pct).map(p=>{
-    // Marca FEB: 🚑⚠ = lesionado pero ya estaba en riesgo al lesionarse.
-    const febMark=p.isInj?(p.wasAtRisk?"🚑⚠":"🚑"):p.tot===0?"—":p.pct>=thr?"✓":"⚠";
-    return[p.number!=null?p.number:"—",p.name,p.position||"—",p.pr,p.ab,p.la,p.ex,p.tot===0?"—":p.pct+"%",febMark,p.avgScore];
-  });
-  doc.autoTable({
-    head:[["#","Jugador","Pos","Pres","Aus","Tard","Just","%","FEB","★"]],
-    body:rows,
-    startY:80,
-    styles:{fontSize:9,cellPadding:3.5,textColor:[240,244,255],fillColor:[12,24,41],font:"helvetica"},
-    headStyles:{fillColor:[13,34,68],textColor:[240,99,24],fontStyle:"bold",fontSize:9},
-    alternateRowStyles:{fillColor:[17,31,52]},
-    columnStyles:{0:{halign:"center",cellWidth:13},2:{cellWidth:18},3:{halign:"center"},4:{halign:"center"},5:{halign:"center"},6:{halign:"center"},7:{halign:"center",fontStyle:"bold"},8:{halign:"center"},9:{halign:"center"}},
-    didParseCell(data){
-      if(data.column.index===7&&data.section==="body"){
-        const txt=data.cell.text[0];
-        if(txt==="—")data.cell.styles.textColor=[122,156,200];
-        else{
-          const v=parseFloat(txt);
-          if(v>=90)data.cell.styles.textColor=[34,197,94];
-          else if(v<thr)data.cell.styles.textColor=[239,68,68];
-          else data.cell.styles.textColor=[245,158,11];
-        }
-      }
-      if(data.column.index===8&&data.section==="body"){
-        const txt=data.cell.text[0];
-        if(txt==="⚠")data.cell.styles.textColor=[239,68,68];
-        else if(txt==="🚑")data.cell.styles.textColor=[122,156,200];
-        else if(txt==="—")data.cell.styles.textColor=[122,156,200];
-        else data.cell.styles.textColor=[34,197,94];
-      }
-    }
-  });
-  // ── Risk alert section (siempre sobre pStats, no filtered). Incluye lesionados
-  // que ya estaban en riesgo al lesionarse (snapshotWasAtRisk).
-  const riskPlayers=pStats.filter(p=>(!p.isInj&&p.pct<thr&&p.tot>0)||(p.isInj&&p.wasAtRisk));
-  if(riskPlayers.length){
-    const y=doc.lastAutoTable.finalY+10;
-    doc.setFillColor(60,20,20);doc.roundedRect(14,y,182,riskPlayers.length*6+16,3,3,"F");
-    doc.setFontSize(9);doc.setFont("helvetica","bold");doc.setTextColor(239,68,68);
-    doc.text(`⚠ ALERTA FEB — ${riskPlayers.length} jugador${riskPlayers.length>1?"es":""} con asistencia < ${thr}%`,20,y+8);
-    riskPlayers.forEach((p,i)=>{
-      doc.setFontSize(8);doc.setFont("helvetica","normal");doc.setTextColor(245,158,11);
-      const suf=p.isInj?` · 🚑 lesionado desde ${injuryStart(p)||"?"} (congelado)`:"";
-      doc.text(`• #${p.number!=null?p.number:"?"} ${p.name}  →  ${p.pct}%${suf}`,20,y+16+i*6);
-    });
-  }
-  // ── Footer
-  const pagesCount=doc.internal.getNumberOfPages();
-  for(let i=1;i<=pagesCount;i++){
-    doc.setPage(i);
-    doc.setFillColor(13,34,68);doc.rect(0,287,210,10,"F");
-    doc.setFontSize(7);doc.setTextColor(122,156,200);
-    doc.text(`${S.clubName} · Kortline App`,14,293);
-    doc.text(`Umbral FEB: ${thr}% · 🚑 lesionado · 🚑⚠ ya en riesgo al lesionarse · — sin sesiones desde alta`,105,293,{align:"center"});
-    doc.text(`Pág. ${i}/${pagesCount}`,196,293,{align:"right"});
-  }
-  const fn=(t?.name||"equipo").replace(/[^a-z0-9]/gi,"_").toLowerCase();
-  const suf=sf==="risk"?"_riesgo":sf==="str"?"_racha":"";
-  doc.save(`${fn}_estadisticas${suf}.pdf`);
-  toast("📄 PDF generado correctamente");
+  const cur=st.kind==="week"?_weekMonday(st.ref):st.kind==="month"?st.ref.slice(0,7)+"-01":st.ref;
+  const sel=st.kind==="day"
+    ?`<input type="date" class="fi" id="rep-ref" value="${esc(st.ref)}" max="${td()}" onchange="_repState.ref=this.value||td();_renderAttReportModal()"/>`
+    :st.kind==="season"
+      ?`<div style="font-size:13px;color:var(--td);padding:10px 12px;background:var(--s2);border:1px solid var(--border);border-radius:9px">🏆 ${esc(_attReportRange(tid,"season").period)} — desde el inicio de temporada hasta hoy</div>`
+      :`<select class="fi" id="rep-ref" onchange="_repState.ref=this.value;_renderAttReportModal()">${opts.map(o=>`<option value="${o[0]}" ${o[0]===cur?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
+  const txt=_attReportText(_attReportData(tid,st.kind,st.ref),{internal:st.internal});
+  el.innerHTML=`<div class="modal"><div class="mhandle"></div>
+    <div class="mtitle">📄 Informes de asistencia</div>
+    <div class="msub">El mismo informe en PDF y por WhatsApp. Los <b>puntuales</b> salen aparte, al final, y no cuentan en la media.</div>
+    <div class="view-tabs" style="margin-bottom:10px">${["day","week","month","season"].map(k=>`<button class="view-tab ${st.kind===k?"on":""}" onclick="_repState.kind='${k}';_repState.ref=null;_renderAttReportModal()">${_ATT_KIND_LABEL[k]}</button>`).join("")}</div>
+    <div class="fg">${sel}</div>
+    <div class="ptabs" style="margin-bottom:10px">
+      <button class="ptab ${st.internal?"on":""}" onclick="_repState.internal=true;_renderAttReportModal()">🔒 Uso interno</button>
+      <button class="ptab ${!st.internal?"on":""}" onclick="_repState.internal=false;_renderAttReportModal()">👨‍👩‍👦 Para familias</button>
+    </div>
+    <div style="font-size:11px;color:var(--tm);margin:-4px 0 8px">${st.internal?"Con motivos, notas, valoraciones y avisos (riesgo, rachas, lesiones).":"Sin motivos, notas ni avisos internos."}</div>
+    <div id="rep-preview" class="share-preview" style="white-space:pre-wrap;max-height:32vh;overflow:auto;margin-bottom:12px">${esc(txt)}</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-xpdf" style="flex:1" onclick="_attReportPDF(_attReportData(S.teamId,_repState.kind,_repState.ref),{internal:_repState.internal})">📄 PDF</button>
+      <button class="btn-wa" style="flex:1;margin:0" onclick="shareText(document.getElementById('rep-preview').innerText)">💬 WhatsApp</button>
+    </div>
+    <button class="btn-copy" style="margin-top:8px" onclick="_copyToClipboard(document.getElementById('rep-preview').innerText)">📋 Copiar texto</button>
+    <button class="btn-s" onclick="document.getElementById('m-att-report').remove()" style="margin-top:8px">Cerrar</button>
+  </div>`;
 }
 /* ═══════════════════════════════════════
    EXPORT — EXCEL
@@ -5125,28 +5341,30 @@ function exportExcel(){
     const pct=c.tot>0?pc(c.pr+c.la,c.tot)/100:0;
     return{p,pr:c.pr,ab:c.ab,la:c.la,ex:c.ex,tot:c.tot,streak,pct,isInj,wasAtRisk,avgScore:scoreCnt>0?parseFloat((scoreSum/scoreCnt).toFixed(1)):""};
   });
-  const filtered=sf==="risk"?pStats.filter(x=>(!x.isInj&&x.pct*100<thr&&x.tot>0)||(x.isInj&&x.wasAtRisk))
-    :sf==="str"?pStats.filter(x=>!x.isInj&&x.streak>=2)
+  const filtered=sf==="risk"?pStats.filter(x=>!_isPuntual(x.p)&&((!x.isInj&&x.pct*100<thr&&x.tot>0)||(x.isInj&&x.wasAtRisk)))
+    :sf==="str"?pStats.filter(x=>!_isPuntual(x.p)&&!x.isInj&&x.streak>=2)
     :pStats;
   // ── Sheet 1: Player stats (respeta filtro)
-  const pRows=[["Dorsal","Jugador","Posición","Presentes","Ausentes","Tardes","Justificados","Sesiones","% Asistencia","FEB","Lesión desde","Origen lesión","Notas lesión","Val. media (1-10)"]];
-  filtered.forEach(x=>{
+  const pRows=[["Dorsal","Jugador","Posición","Presentes","Ausentes","Tardes","Justificados","Sesiones","% Asistencia","FEB","Lesión desde","Origen lesión","Notas lesión","Val. media (1-10)","Tipo"]];
+  // v3.0.0-dev.130 · B-REPORT1: plantilla primero (por %) y los puntuales
+  // al final, marcados -- igual que en pantalla y en los informes.
+  [...filtered.filter(x=>!_isPuntual(x.p)).sort((a,b)=>b.pct-a.pct),...filtered.filter(x=>_isPuntual(x.p)&&x.tot>0)].forEach(x=>{
     const p=x.p;
     const feb=x.isInj?(x.wasAtRisk?"LESIONADO · EN RIESGO":"LESIONADO"):x.tot===0?"—":x.pct*100>=thr?"OK":"RIESGO";
     const iS=injuryStart(p)||"";
     const iO=x.isInj?injuryOriginLabel(p):"";
     const iN=x.isInj&&p.injury?p.injury.notes||"":"";
-    pRows.push([p.number!=null?p.number:"",p.name,p.position||"",x.pr,x.ab,x.la,x.ex,x.tot,x.pct,feb,iS,iO,iN,x.avgScore]);
+    pRows.push([p.number!=null?p.number:"",p.name,p.position||"",x.pr,x.ab,x.la,x.ex,x.tot,x.pct,_isPuntual(p)?"— (puntual)":feb,iS,iO,iN,x.avgScore,_isPuntual(p)?"Puntual":"Plantilla"]);
   });
   const ws1=XLSX.utils.aoa_to_sheet(pRows);
-  ws1["!cols"]=[{wch:8},{wch:26},{wch:13},{wch:11},{wch:11},{wch:8},{wch:13},{wch:10},{wch:16},{wch:18},{wch:14},{wch:22},{wch:28},{wch:16}];
+  ws1["!cols"]=[{wch:8},{wch:26},{wch:13},{wch:11},{wch:11},{wch:8},{wch:13},{wch:10},{wch:16},{wch:18},{wch:14},{wch:22},{wch:28},{wch:16},{wch:11}];
   // Format % column (columna 8: "% Asistencia")
   const range=XLSX.utils.decode_range(ws1["!ref"]||"A1");
   for(let r=1;r<=range.e.r;r++){const cell=ws1[XLSX.utils.encode_cell({r,c:8})];if(cell)cell.z="0%";}
   XLSX.utils.book_append_sheet(wb,ws1,sf==="risk"?"Riesgo":sf==="str"?"Racha":"Jugadores");
   // ── Sheet 2: Session attendance — N/A si el jugador no estaba de alta
   // (o, para un puntual de entrenamiento, si esta sesión no es su día)
-  const sortedP=[...players].sort((a,b)=>((a.number==null?999:a.number)-(b.number==null?999:b.number)));
+  const sortedP=[...players].sort((a,b)=>(_isPuntual(a)-_isPuntual(b))||((a.number==null?999:a.number)-(b.number==null?999:b.number)));
   const sHeader=["Fecha","Día",...sortedP.map(p=>`#${p.number!=null?p.number:"?"} ${p.name}`),"% Asistencia","Notas","Ejercicios"];
   const sRows=[sHeader];
   allSess.forEach(s=>{
@@ -5177,7 +5395,7 @@ function exportExcel(){
     if(!byM[m])byM[m]={sesiones:0,sumPr:0,sumPs:0};
     byM[m].sesiones++;
     sortedP.forEach(p=>{
-      if(!_isPlayerActiveOn(p,s.date,seasonSess))return;
+      if(_isPuntual(p)||!_isPlayerActiveOn(p,s.date,seasonSess))return;
       byM[m].sumPs++;
       const v=_effAttState(p,s.date,s.data[p.id]);
       if(v==="present"||v==="late")byM[m].sumPr++;
@@ -5196,7 +5414,7 @@ function exportExcel(){
   // ── Sheet 4: Risk alert — excluye lesionados y sin sesiones activas
   const riskRows=[["#","Jugador","Posición","% Asistencia","Sesiones activas","Estado"]];
   pStats.forEach(x=>{
-    if(x.isInj||x.tot===0)return;
+    if(x.isInj||x.tot===0||_isPuntual(x.p))return;
     if(x.pct*100<thr)riskRows.push([x.p.number!=null?x.p.number:"",x.p.name,x.p.position||"",x.pct,x.tot,`RIESGO (<${thr}%)`]);
   });
   if(riskRows.length>1){
@@ -5564,7 +5782,7 @@ function equiposScreen(){
       let avgPct=0;
       if(totalSess>0&&players.length>0){
         let sumPr=0,sumPs=0;
-        players.forEach(p=>{const c=_countAttAll(p,sessions,t.id);sumPr+=c.pr+c.la;sumPs+=c.tot;});
+        players.filter(p=>!_isPuntual(p)).forEach(p=>{const c=_countAttAll(p,sessions,t.id);sumPr+=c.pr+c.la;sumPs+=c.tot;}); // B-REPORT1: sin puntuales
         avgPct=pc(sumPr,sumPs);
       }
       const lastDate=sessions.map(s=>s.date).sort().reverse()[0];
@@ -5654,7 +5872,7 @@ function statsHomeScreen(){
     let avgPct=0;
     if(totalSess>0&&players.length>0){
       let sumPr=0,sumPs=0;
-      players.forEach(p=>{const c=_countAttAll(p,sessions,t.id);sumPr+=c.pr+c.la;sumPs+=c.tot;});
+      players.filter(p=>!_isPuntual(p)).forEach(p=>{const c=_countAttAll(p,sessions,t.id);sumPr+=c.pr+c.la;sumPs+=c.tot;}); // B-REPORT1: sin puntuales
       avgPct=pc(sumPr,sumPs);
     }
     const col=avgPct>=90?"#22c55e":avgPct>=75?"#f59e0b":"#ef4444";
@@ -6481,18 +6699,15 @@ function stats(){
   const filteredSess=S.statsMonth?sessList.filter(s=>s.date.startsWith(S.statsMonth)):sessList;
   const allSess=filteredSess.map(s=>s.data);
   const total=filteredSess.length;
-  const sortedSess=[...filteredSess].sort((a,b)=>b.date.localeCompare(a.date));
-  const pst=attPlayers.map(p=>{
-    const c=_countAttAll(p,filteredSess,S.teamId);
-    let streak=0;
-    for(const s of sortedSess){const v=s.data[p.id]||"present";if(v==="absent")streak++;else break;}
-    let scoreSum=0,scoreCnt=0;
-    allSess.forEach(s=>{const sc=s[p.id+"_score"];if(sc){scoreSum+=sc;scoreCnt++;}});
-    const isInj=isInjured(p);
-    const wasAtRisk=injuryWasAtRisk(p);
-    const injStart=injuryStart(p);
-    return{...p,pr:c.pr,ab:c.ab,la:c.la,ex:c.ex,tot:c.tot,streak,pct:pc(c.pr+c.la,c.tot),avgScore:scoreCnt>0?(scoreSum/scoreCnt).toFixed(1):null,isInj,wasAtRisk,injStart};
-  }).sort((a,b)=>b.pct-a.pct||((a.number==null?999:a.number)-(b.number==null?999:b.number)));
+  // v3.0.0-dev.130 · B-REPORT1: los números salen del mismo motor que los
+  // informes PDF/WhatsApp (_attReportData), así pantalla e informe cuadran
+  // siempre. Mario: los PUNTUALES ya no se mezclan con la plantilla ("gente
+  // con 1 entrenamiento al mismo nivel que gente con 44"): van en su propia
+  // sección al final y no cuentan en la media, el riesgo FEB ni las rachas.
+  const RD=_attReportData(S.teamId,S.statsMonth?"month":"season",S.statsMonth?S.statsMonth+"-01":null,{seasonOnly:true});
+  const _toPst=r=>({...r.p,pr:r.pr,ab:r.ab,la:r.la,ex:r.ex,tot:r.tot,streak:r.streak,pct:r.pct??0,optC:r.optC,avgScore:r.avgScore,isInj:r.isInj,wasAtRisk:r.wasAtRisk,injStart:r.injStart});
+  const pst=RD.team.map(_toPst);
+  const gst=RD.guests.map(_toPst);
   const f=S.sf||"all";
   // Riesgo FEB: jugadores actualmente por debajo del umbral, MÁS lesionados que
   // ya estaban en riesgo al lesionarse (el entrenador necesita seguir viéndolos
@@ -6510,7 +6725,7 @@ function stats(){
     </div>
     <div class="chart-card">
       <div class="chart-title">👤 Asistencia por jugador</div>
-      <div class="chart-wrap" style="height:${Math.max(180,attPlayers.length*38+30)}px"><canvas id="ch-players"></canvas></div>
+      <div class="chart-wrap" style="height:${Math.max(180,attPlayers.filter(p=>!_isPuntual(p)).length*38+30)}px"><canvas id="ch-players"></canvas></div>
     </div>
     <div class="chart-grid-2">
       <div class="chart-card">
@@ -6531,7 +6746,7 @@ function stats(){
     </div>`;
   /* ── Table view HTML ── */
   const teamScoreStatHtml=teamAvgScore?`<div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px"><span style="font-size:20px">⭐</span><div style="flex:1"><div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--td)">Valoración media del equipo</div><div style="font-family:var(--font-d);font-size:26px;font-weight:900;color:#f59e0b;margin-top:2px">${teamAvgScore}<span style="font-size:13px;color:var(--td)">/10</span></div></div></div>`:"";
-  const tableRows=fil.map(p=>{
+  const _cardHtml=p=>{
     const noData=p.tot===0;
     const c=noData?"#6b7280":p.isInj?"#7a9cc8":p.pct>=90?"#22c55e":p.pct>=thr?"#f59e0b":"#ef4444";
     const origLbl=p.isInj?injuryOriginLabel(p):"";
@@ -6564,11 +6779,22 @@ function stats(){
       ${!p.isInj&&p.streak>=2?`<div style="font-size:12px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:6px;padding:5px 8px;color:#ef4444;margin-bottom:6px">⚠️ ${p.streak} sesiones seguidas faltando</div>`:""}
       ${feat.playerScore&&p.avgScore?`<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:6px"><span style="font-size:10px;color:var(--td);font-weight:700">⭐ VAL. MEDIA</span><div style="flex:1" class="score-bar-track"><div class="score-bar-fill" style="width:${p.avgScore*10}%;background:${_scoreColor(Math.round(p.avgScore))}"></div></div><span style="font-family:var(--font-d);font-weight:900;color:${_scoreColor(Math.round(p.avgScore))};font-size:18px">${p.avgScore}<span style="font-size:11px;color:var(--td)">/10</span></span></div>`:""}
     </div>`;
-  }).join("")+(fil.length===0?`<div style="text-align:center;padding:20px;color:var(--tm);font-size:14px">Sin jugadores en esta categoría</div>`:"");
+  };
+  const tableRows=fil.map(_cardHtml).join("")+(fil.length===0?`<div style="text-align:center;padding:20px;color:var(--tm);font-size:14px">Sin jugadores en esta categoría</div>`:"");
+  // Puntuales: tarjeta compacta, en su bloque aparte (solo en "Todos").
+  const guestRows=gst.map(p=>{
+    const noData=p.tot===0;
+    const c=noData?"#8b5cf6":p.pct>=90?"#22c55e":p.pct>=thr?"#f59e0b":"#ef4444";
+    const parts=[];if(p.tot)parts.push(`${p.pr+p.la} de ${p.tot} entreno${p.tot===1?"":"s"}`);if(p.optC)parts.push(`${p.optC} opcional${p.optC===1?"":"es"}`);
+    return`<div style="background:var(--s2);border:1px dashed rgba(139,92,246,.45);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px">
+      <div class="pnum" style="background:rgba(139,92,246,.25);color:#c4b5fd;width:30px;height:30px;border-radius:8px;font-size:13px">${p.number!=null?esc(String(p.number)):"?"}</div>
+      <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${esc(p.name)}</div><div style="font-size:11px;color:var(--td)">${esc([p.guestNote,parts.join(" · ")].filter(Boolean).join(" · "))}</div></div>
+      <div style="font-family:var(--font-d);font-weight:900;font-size:20px;color:${c}">${noData?"—":p.pct+"<span style=\"font-size:11px\">%</span>"}</div>
+    </div>`;
+  }).join("");
+  const guestSection=gst.length&&f==="all"?`<div style="margin:18px 0 8px;display:flex;align-items:center;gap:8px"><span style="background:rgba(139,92,246,.18);color:#8b5cf6;border:1px solid rgba(139,92,246,.35);border-radius:6px;font-size:11px;font-weight:800;padding:2px 8px;white-space:nowrap">🔄 PUNTUALES (${gst.length})</span><span style="font-size:11px;color:var(--tm)">Aparte: no cuentan en la media ni en el riesgo FEB</span></div><div class="stats-cards-grid">${guestRows}</div>`:"";
   // Overview stats bar — media ponderada por jugador-sesiones activas
-  const sumPr=pst.reduce((a,p)=>a+p.pr+p.la,0);
-  const sumPs=pst.reduce((a,p)=>a+p.tot,0);
-  const avgAll=pc(sumPr,sumPs);
+  const avgAll=RD.avg??0; // solo plantilla (B-REPORT1)
   // Estadísticas de partidos — agregado por jugador
   const matchList=_statsMatches(S.teamId);
   // v3.0.0-dev · B-MAGG1: los partidos "solo equipo" (m.teamOnlyStats) pasan
@@ -6693,10 +6919,9 @@ function stats(){
     </div>
     ${(view==="matches"||view==="team")?_histSeasonSelectorHtml(0,{key:"statsSeason",setter:"_statsSetSeason",note:"estás viendo sus partidos, no los de esta temporada"}):""}
     ${view==="table"?`<div class="export-bar">
-      <button class="btn-xpdf" onclick="exportPDF()">📄 PDF</button>
+      <button class="btn-xpdf" style="flex:2" onclick="openAttReportModal(S.statsMonth?'month':'season',S.statsMonth?S.statsMonth+'-01':null)">📄 Informes · PDF y WhatsApp</button>
       <button class="btn-xxls" onclick="exportExcel()">📊 Excel</button>
-    </div>
-    <button class="btn-s" onclick="openMonthReportModal()" style="width:100%;margin:-4px 0 12px;font-weight:800">📆 Informe del mes</button>`:view==="matches"?`<div class="export-bar">
+    </div>`:view==="matches"?`<div class="export-bar">
       <button class="btn-xpdf" onclick="exportMatchesPDF()">📄 PDF</button>
       <button class="btn-xxls" onclick="exportMatchesExcel()">📊 Excel</button>
     </div>`:view==="team"?`<div class="export-bar">
@@ -6705,7 +6930,7 @@ function stats(){
     </div>`:`<div style="font-size:11px;color:var(--tm);text-align:center;padding:6px 0 12px">📄 Las gráficas son la misma asistencia que ya exporta la pestaña 📋 Tabla</div>`}
     ${view==="charts"?chartsHTML:view==="matches"?matchesHTML:view==="team"?teamKPIHtml(computeTeamKPIs(matchList)):`
       <div class="ptabs">
-        <button class="ptab ${f==="all"?"on":""}" onclick="S.sf='all';render()">Todos (${pst.length})</button>
+        <button class="ptab ${f==="all"?"on":""}" onclick="S.sf='all';render()">Plantilla (${pst.length})${gst.length?` + ${gst.length} punt.`:""}</button>
         <button class="ptab ${f==="risk"?"on":""}" onclick="S.sf='risk';render()">⚠️ Riesgo (${riskCnt})</button>
         <button class="ptab ${f==="str"?"on":""}" onclick="S.sf='str';render()">📉 Racha (${strCnt})</button>
       </div>
@@ -6713,6 +6938,7 @@ function stats(){
       ${f==="str"?`<div style="font-size:12px;color:var(--tm);margin:-8px 0 12px;padding:8px 10px;background:var(--s2);border-radius:8px;border:1px solid var(--border)">📉 Llevan 2 o más sesiones consecutivas faltando sin justificar.</div>`:""}
       ${teamScoreStatHtml}
       <div class="stats-cards-grid">${tableRows}</div>
+      ${guestSection}
     `}
   </div>
   ${navBar()}`;
@@ -7081,7 +7307,7 @@ function team(){
   let avgPctTeam=0;
   if(totalSessTeam>0&&players.length>0){
     let sumPr=0,sumPs=0;
-    players.forEach(p=>{const c=_countAttAll(p,allSessTeam,S.teamId);sumPr+=c.pr+c.la;sumPs+=c.tot;});
+    players.filter(p=>!_isPuntual(p)).forEach(p=>{const c=_countAttAll(p,allSessTeam,S.teamId);sumPr+=c.pr+c.la;sumPs+=c.tot;}); // B-REPORT1: sin puntuales
     avgPctTeam=pc(sumPr,sumPs);
   }
   const pctCol=avgPctTeam>=90?"#22c55e":avgPctTeam>=75?"#f59e0b":"#ef4444";
@@ -7127,82 +7353,25 @@ function team(){
 /* ═══════════════════════════════════════
    SHARE SCREEN
 ═══════════════════════════════════════ */
+// v3.0.0-dev.130 · B-REPORT1: el texto del día y el de la semana salen ya
+// del motor común de informes (_attReportData/_attReportText), igual que el
+// del mes y el de la temporada y que los PDF. Se mantienen las firmas.
 function buildDailyText(tid,date,showMotivo,opts,isOpt){
   const {coachNames=null}=opts||{};
-  const t=S.teams.find(x=>x.id===tid);if(!t)return"";
-  // v3.0.0-dev · B-GUEST2: los puntuales de partido (matchOnly) no entrenan
-  // -- nunca están en sess[], así que sin este filtro "sess[p.id]||present"
-  // los mostraba como PRESENTES por defecto en un entrenamiento al que
-  // nunca fueron.
-  // v3.0.0-dev.106 · B-VOLTECH3: isOpt (S.attOpt de quien llama) decide si
-  // se comparte la sesión normal o la opcional de este equipo+día.
-  const players=pl(tid).filter(p=>!p.matchOnly&&(!p.attOnly||_attOnlyActiveOn(p,date,isOpt)));const sess=isOpt?soO(tid,date,_optTypeOf(isOpt)):so(tid,date); // B-GUEST7 + B-GUEST9
-  const allCoaches=(t.coaches||[]).filter(Boolean);
-  let lines=[`🏀 *${t.name}* — ${t.category||""}`,`📅 ${cap(fd(date,false))}`];
-  const coachesToShowD=coachNames!==null?coachNames:allCoaches;
-  coachesToShowD.forEach(c=>lines.push(`👟 ${c}`));
-  if(showMotivo&&sess._teamScore&&S.cfg.features.teamScore)lines.push(`⭐ Valoración equipo: ${sess._teamScore}/10 (${_scoreLabel(sess._teamScore)})`);
-  lines.push("");
-  const sorted=[...players].sort((a,b)=>(a.number||99)-(b.number||99));
-  const pr=sorted.filter(p=>_effAttState(p,date,sess[p.id])==="present");
-  const la=sorted.filter(p=>sess[p.id]==="late");
-  const ab=sorted.filter(p=>sess[p.id]==="absent");
-  const ex=sorted.filter(p=>_effAttState(p,date,sess[p.id])==="excused");
-  lines.push(`✅ *Presentes (${pr.length}):*`);pr.forEach(p=>{const ps=getPS(sess,p.id);lines.push(`  ${p.number?"#"+p.number+" ":""}${p.name}${showMotivo&&S.cfg.features.playerScore&&ps?" ("+ps+"/10 ★)":""}`);}); 
-  if(la.length){lines.push(`\n⏱ *Tarde (${la.length}):*`);la.forEach(p=>lines.push(`  ${p.number?"#"+p.number+" ":""}${p.name}`));}
-  if(ab.length){lines.push(`\n❌ *Ausentes (${ab.length}):*`);ab.forEach(p=>lines.push(`  ${p.number?"#"+p.number+" ":""}${p.name}`));}
-  if(ex.length){lines.push(`\n📋 *Justificados (${ex.length}):*`);ex.forEach(p=>{const jl=showMotivo?justShortLabel(sess,p.id):"";lines.push(`  ${p.number?"#"+p.number+" ":""}${p.name}${jl?" — "+jl:""}`);}); }
-  lines.push(`\n📊 ${pc(pr.length+la.length,players.length)}% asistencia (${pr.length+la.length}/${players.length})`);
-  if(showMotivo&&sess._exercises&&S.cfg.features.exercises)lines.push(`\n📋 Ejercicios: ${sess._exercises}`);
-  if(showMotivo&&(sess.drills||[]).length&&S.cfg.features.exercises)lines.push(`🗂️ Del catálogo: ${sess.drills.map(d=>d.name).join(", ")}`);
-  if(sess._notes&&showMotivo)lines.push(`📝 (Interno) ${sess._notes}`);
-  // v3.0.0-dev.78 · B-PLNOTE1: comentarios individuales del día (privados por
-  // defecto, ver openPlayerNoteModal) -- solo en el resumen "Interno"
-  // (showMotivo), igual que sess._notes justo arriba. Nunca en buildWeeklyText:
-  // Mario no pidió un resumen semanal de estos comentarios diarios.
-  if(showMotivo){
-    const pnoteLines=sorted.filter(p=>sess[p.id+"_note"]).map(p=>`  ${p.number?"#"+p.number+" ":""}${p.name}: ${sess[p.id+"_note"]}`);
-    if(pnoteLines.length)lines.push(`📝 (Interno) Comentarios del día:\n${pnoteLines.join("\n")}`);
-  }
-  const realClub=S.clubName&&S.clubName!=="Kortline"?S.clubName:"";
-  const footerName=realClub||t.name;
-  lines.push(`\n_${footerName}_`);
-  return lines.join("\n");
+  const d=_attReportData(tid,"day",date,{isOpt:isOpt||false});
+  return d?_attReportText(d,{internal:!!showMotivo,coachNames}):"";
 }
+// Semana natural (lunes a domingo) que contiene opts.date -- antes eran "los
+// últimos 7 entrenamientos", que con 2-3 entrenos por semana eran casi tres
+// semanas. Sin fecha: la semana del último entrenamiento.
 function buildWeeklyText(tid,showMotivo,opts){
-  const {coachNames=null}=opts||{};
-  const t=S.teams.find(x=>x.id===tid);if(!t)return null;
-  // v3.0.0-dev · B-GUEST2: idem buildDailyText -- los puntuales de partido
-  // no entrenan, se excluyen del resumen semanal de asistencia.
-  const players=pl(tid).filter(p=>!p.matchOnly);
-  const allSess=_teamSessionEntries(tid).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,7);
-  if(!allSess.length)return null;
-  const allCoaches=(t.coaches||[]).filter(Boolean);
-  let lines=[`🏀 *Resumen semanal — ${t.name}*`];
-  if(t.category)lines.push(`📌 ${t.category}`);
-  const coachesToShowW=coachNames!==null?coachNames:allCoaches;
-  coachesToShowW.forEach(c=>lines.push(`👟 ${c}`));
-  lines.push(`📅 Últimos ${allSess.length} entrenamientos\n─────────────────`);
-  // v1.8.33 · B-ATT1: cada día solo cuenta a los jugadores que ya estaban de
-  // alta ese día (mismo patrón que hist()) -- si no, un jugador recién
-  // añadido aparecía "presente" en entrenamientos previos a que existiera.
-  allSess.forEach(s=>{
-    const activeP=players.filter(p=>_isPlayerActiveOn(p,s.date,allSess));
-    const pr2=activeP.filter(p=>_effAttState(p,s.date,s.data[p.id])==="present").length;
-    const la2=activeP.filter(p=>s.data[p.id]==="late").length;
-    const pv=activeP.length?pc(pr2+la2,activeP.length):0;const ts2=s.data._teamScore;
-    lines.push(`${pv>=90?"🟢":pv>=75?"🟡":"🔴"} *${cap(fd(s.date,true))}* — ${pv}%${showMotivo&&ts2&&S.cfg.features.teamScore?" · "+ts2+"★":""}`);
-    if(showMotivo&&s.data._exercises&&S.cfg.features.exercises)lines.push(`   📋 ${s.data._exercises.slice(0,80)}`);
-    if(s.data._notes&&showMotivo)lines.push(`   📝 ${s.data._notes}`);
-  });
-  lines.push("─────────────────");
-  let sumPr=0,sumPs=0;
-  players.forEach(p=>{const c=_countAtt(p,allSess);sumPr+=c.pr+c.la;sumPs+=c.tot;});
-  lines.push(`📊 *Media: ${pc(sumPr,sumPs)}%*\n\n👤 *Por jugador:*`);
-  players.map(p=>{const c=_countAtt(p,allSess);return{...p,c:c.pr+c.la,tot:c.tot,pct:c.tot>0?pc(c.pr+c.la,c.tot):0};}).sort((a,b)=>b.pct-a.pct).forEach(p=>{lines.push(`${p.pct>=90?"🟢":p.pct>=75?"🟡":"🔴"} ${p.name}  ${p.pct}% (${p.c}/${p.tot})`);});
-  const realClub=S.clubName&&S.clubName!=="Kortline"?S.clubName:"";
-  lines.push(`\n_${realClub||t.name}_`);
-  return lines.join("\n");
+  const {coachNames=null,date=null}=opts||{};
+  if(!S.teams.some(x=>x.id===tid))return null;
+  const off=_teamSessionEntries(tid).map(e=>e.date).sort();
+  if(!off.length)return null;
+  const d=_attReportData(tid,"week",date||off[off.length-1]);
+  if(!d||!d.sess.length)return null;
+  return _attReportText(d,{internal:!!showMotivo,coachNames});
 }
 // v3.0.0-dev.91 · B-COPYFIX1: Mario reportó que "copiar stats" seguía sin
 // funcionar tras el fix de dev.90 (que solo arregló el ReferenceError de
@@ -7244,8 +7413,8 @@ function _refreshSharePrevs(){
   const opts={coachNames};
   const dayP=buildDailyText(S.teamId,S.date,false,opts,S.attOpt);
   const dayI=buildDailyText(S.teamId,S.date,true,opts,S.attOpt);
-  const wkP=buildWeeklyText(S.teamId,false,opts);
-  const wkI=buildWeeklyText(S.teamId,true,opts);
+  const wkP=buildWeeklyText(S.teamId,false,{...opts,date:S.date});
+  const wkI=buildWeeklyText(S.teamId,true,{...opts,date:S.date});
   const set=(id,txt)=>{const el=document.getElementById(id);if(el)el.textContent=txt||"";};
   set("parents-dp",dayP);set("internal-dp",dayI);
   set("parents-wp",wkP);set("internal-wp",wkI);
@@ -7256,8 +7425,8 @@ function shareScreen(){
   const _initCoach={coachNames:allCoaches.slice(0,1)};
   const dayP=buildDailyText(S.teamId,S.date,false,_initCoach,S.attOpt);
   const dayI=buildDailyText(S.teamId,S.date,true,_initCoach,S.attOpt);
-  const wkP=buildWeeklyText(S.teamId,false,_initCoach);
-  const wkI=buildWeeklyText(S.teamId,true,_initCoach);
+  const wkP=buildWeeklyText(S.teamId,false,{..._initCoach,date:S.date});
+  const wkI=buildWeeklyText(S.teamId,true,{..._initCoach,date:S.date});
   const hasCoach=allCoaches.length>0;
   const hasAsst=allCoaches.length>1;
   const togBar=_coachToggleHtml(allCoaches,"share","_refreshSharePrevs");
@@ -7268,7 +7437,7 @@ function shareScreen(){
         <div class="share-preview" id="${id}-dp" style="white-space:pre-wrap">${esc(dayTxt)}</div>
         <button class="btn-wa" onclick="shareText(document.getElementById('${id}-dp').innerText)">💬 Compartir</button>
         <button class="btn-copy" onclick="_copyToClipboard(document.getElementById('${id}-dp').innerText)">📋 Copiar</button>
-        ${wkTxt?`<div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--td);margin:14px 0 6px">📊 Resumen semanal</div><div class="share-preview" id="${id}-wp" style="white-space:pre-wrap">${esc(wkTxt)}</div><button class="btn-wa" onclick="shareText(document.getElementById('${id}-wp').innerText)">💬 Compartir resumen</button><button class="btn-copy" onclick="_copyToClipboard(document.getElementById('${id}-wp').innerText)">📋 Copiar</button>`:`<div style="font-size:13px;color:var(--tm);padding:10px 0">Sin sesiones para el resumen.</div>`}
+        ${wkTxt?`<div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--td);margin:14px 0 6px">🗓️ Resumen de la semana</div><div class="share-preview" id="${id}-wp" style="white-space:pre-wrap">${esc(wkTxt)}</div><button class="btn-wa" onclick="shareText(document.getElementById('${id}-wp').innerText)">💬 Compartir resumen</button><button class="btn-copy" onclick="_copyToClipboard(document.getElementById('${id}-wp').innerText)">📋 Copiar</button>`:`<div style="font-size:13px;color:var(--tm);padding:10px 0">Sin entrenamientos esta semana.</div>`}
       </div>
     </div>`;
   }
@@ -7281,6 +7450,15 @@ function shareScreen(){
     ${togBar}
     ${mCard("parents","👨‍👩‍👦","Para padres / grupo","Sin motivos ni notas internas","rgba(59,130,246,.3)",dayP,wkP)}
     ${mCard("internal","🔒","Uso interno","Con motivos, notas y valoraciones","rgba(107,114,128,.3)",dayI,wkI)}
+    <div class="share-mode-card" style="padding:14px">
+      <div style="font-weight:800;font-size:15px;margin-bottom:2px">📄 Informes en PDF</div>
+      <div style="font-size:12px;color:var(--td);margin-bottom:10px">El mismo informe, listo para imprimir o mandar (uso interno).</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="btn-xpdf" onclick="exportDayReportPDF(S.date,S.attOpt)">📄 Del día</button>
+        <button class="btn-xpdf" onclick="exportWeekReportPDF(S.date)">📄 De la semana</button>
+      </div>
+      <button class="btn-s" style="margin:0" onclick="openAttReportModal('month',S.date)">📆 Mes, temporada y más opciones</button>
+    </div>
   </div>
   ${navBar()}`;
 }
@@ -10374,18 +10552,43 @@ function openCoachEditModal(id){
     <div class="fg" id="coach-edit-teamsedit-wrap" style="${role==="superadmin"?"display:none":""}">
       <label class="fl" id="coach-edit-teamsedit-label">${role==="director_deportivo"?"Equipo(s) que entrena (opcional)":"Equipo(s) que edita"}</label>
       <div id="coach-edit-teamsedit-hint" style="font-size:11px;color:var(--tm);margin-bottom:6px">${role==="director_deportivo"?"El director deportivo ya ve TODOS los equipos en solo lectura automáticamente -- esto es solo si además entrena alguno en concreto, con permiso de editar.":"Asistencia, jugadores, partidos... de estos equipos."}</div>
-      <div style="display:flex;flex-direction:column;gap:6px">${S.teams.map(t=>`<label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" class="coach-edit-teamedit" value="${t.id}" ${teamsEdit.includes(t.id)?"checked":""}/> <span style="width:10px;height:10px;border-radius:50%;background:${t.color};flex-shrink:0;display:inline-block"></span> ${esc(t.name)}</label>`).join("")||`<div style="font-size:12px;color:var(--tm)">Sin equipos todavía.</div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:6px">${S.teams.map(t=>`<label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" class="coach-edit-teamedit" value="${t.id}" ${teamsEdit.includes(t.id)?"checked":""} onchange="_coachTeamCbSync()"/> <span style="width:10px;height:10px;border-radius:50%;background:${t.color};flex-shrink:0;display:inline-block"></span> ${esc(t.name)}</label>`).join("")||`<div style="font-size:12px;color:var(--tm)">Sin equipos todavía.</div>`}</div>
     </div>
     <div class="fg" id="coach-edit-teamsview-wrap" style="${role!=="entrenador"?"display:none":""}">
       <label class="fl">Equipo(s) que ve en solo lectura (opcional)</label>
       <div style="font-size:11px;color:var(--tm);margin-bottom:6px">Para un segundo/tercer entrenador que ayuda en otro equipo: lo ve, pero no lo edita.</div>
-      <div style="display:flex;flex-direction:column;gap:6px">${S.teams.map(t=>`<label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" class="coach-edit-teamview" value="${t.id}" ${teamsView.includes(t.id)?"checked":""}/> <span style="width:10px;height:10px;border-radius:50%;background:${t.color};flex-shrink:0;display:inline-block"></span> ${esc(t.name)}</label>`).join("")||`<div style="font-size:12px;color:var(--tm)">Sin equipos todavía.</div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:6px">${S.teams.map(t=>`<label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" class="coach-edit-teamview" value="${t.id}" ${teamsView.includes(t.id)&&!teamsEdit.includes(t.id)?"checked":""} onchange="_coachTeamCbSync()"/> <span style="width:10px;height:10px;border-radius:50%;background:${t.color};flex-shrink:0;display:inline-block"></span> ${esc(t.name)}<span class="coach-cb-note" style="font-size:11px;color:var(--tm)"></span></label>`).join("")||`<div style="font-size:12px;color:var(--tm)">Sin equipos todavía.</div>`}</div>
     </div>
     ${c?`<div class="fg"><label class="fl">Contraseña</label><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;font-size:12px;color:var(--td)">${c.pinHash?"🔑 Tiene contraseña":"Sin contraseña todavía -- la creará al entrar"}</div>${c.pinHash?`<button type="button" class="btn-s" style="width:auto;margin:0;font-size:12px;padding:8px 10px" onclick="resetCoachPin('${c.id}')">Restablecer</button>`:""}</div></div>`:""}
     <button class="btn-p" onclick="saveCoachEdit(${c?`'${c.id}'`:"null"})">Guardar</button>
     <button class="btn-s" onclick="document.getElementById('m-coach-edit').remove()">Cancelar</button>
   </div>`;
   document.body.appendChild(el);
+  _coachTeamCbSync();
+}
+// v3.0.0-dev.130 · B-ROLES3: Mario -- "si puede editar ya puede ver, y si
+// solo puede ver no debe editar: las dos casillas a la vez crean conflicto".
+// Editar ya incluye ver, así que un mismo equipo no puede estar marcado en
+// "edita" y en "ve en solo lectura": al marcar uno, el del otro bloque se
+// desmarca y se bloquea (con el motivo al lado). saveCoachEdit() además
+// quita de teamsView lo que ya está en teamsEdit, por si acaso.
+function _coachTeamCbSync(){
+  const edits=[...document.querySelectorAll(".coach-edit-teamedit")];
+  const views=[...document.querySelectorAll(".coach-edit-teamview")];
+  const editOn=new Set(edits.filter(cb=>cb.checked).map(cb=>cb.value));
+  const viewOn=new Set(views.filter(cb=>cb.checked&&!editOn.has(cb.value)).map(cb=>cb.value));
+  views.forEach(cb=>{
+    const lock=editOn.has(cb.value);
+    if(lock)cb.checked=false;
+    cb.disabled=lock;
+    const lbl=cb.closest("label");if(lbl)lbl.style.opacity=lock?".5":"";
+    const note=lbl&&lbl.querySelector(".coach-cb-note");if(note)note.textContent=lock?" · ya lo edita":"";
+  });
+  edits.forEach(cb=>{
+    const lock=viewOn.has(cb.value);
+    cb.disabled=lock;
+    const lbl=cb.closest("label");if(lbl)lbl.style.opacity=lock?".5":"";
+  });
 }
 function saveCoachEdit(id){
   if(!_isSuperadmin()){toast("🔒 Solo el superadmin gestiona entrenadores y permisos");return;}
@@ -10393,7 +10596,7 @@ function saveCoachEdit(id){
   if(!name){toast("⚠️ Pon un nombre");return;}
   const role=document.getElementById("coach-edit-role")?.value||"entrenador";
   const teamsEdit=[...document.querySelectorAll(".coach-edit-teamedit:checked")].map(cb=>cb.value);
-  const teamsView=[...document.querySelectorAll(".coach-edit-teamview:checked")].map(cb=>cb.value);
+  const teamsView=[...document.querySelectorAll(".coach-edit-teamview:checked")].map(cb=>cb.value).filter(v=>!teamsEdit.includes(v));
   const coaches=[...(S.cfg.coaches||[])];
   const prev=id?coaches.find(c=>c.id===id):null;
   const entry={id:id||uid(),name,role,teamsEdit:role==="superadmin"?[]:teamsEdit,teamsView:role==="entrenador"?teamsView:[]};

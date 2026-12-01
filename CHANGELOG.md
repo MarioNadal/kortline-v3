@@ -3,6 +3,30 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado según [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar] · kortline-v3 · Informes de asistencia unificados, puntuales aparte y permisos editar/ver (B-REPORT1 + B-ROLES3, dev.130, 2026-12-01)
+
+Mario: *"los puntuales cuentan igual que los del equipo real... gente con un 100% con 44 entrenamientos y gente con 1 al mismo nivel; quiero ver primero el equipo y los puntuales más abajo"*, *"cúrrate mucho los informes de asistencia en PDF y WhatsApp, temporada, mes, semanal y diario, porque ahora son distintos"* y *"si puede editar ya puede ver; las dos casillas a la vez crean conflicto"*.
+
+### Cambiado
+
+- **Puntuales aparte.** En Estadísticas (Tabla), en todos los informes y en el Excel, la plantilla va primero y los puntuales en su propia sección al final. **No cuentan** en la asistencia media del equipo, en el riesgo FEB ni en las rachas (tampoco en las tarjetas de equipo ni en las gráficas).
+- **Un solo informe de asistencia** para día, semana, mes y temporada, en **PDF** y **WhatsApp**, con las mismas secciones y en el mismo orden: cabecera (club, equipo, categoría, entrenadores y periodo) → resumen → plantilla ordenada por % → puntuales → día a día (o mes a mes en la temporada) → partidos → avisos (uso interno) → lesiones, incidencias y MVP.
+  - PDF nuevo, claro y para imprimir: tarjetas de resumen, barras de % con la raya del umbral y colores verde/ámbar/rojo.
+  - Versión **uso interno** (motivos, notas, valoraciones, avisos) o **para familias** (sin nada de eso), en PDF y en texto.
+  - Botón **📄 Informes · PDF y WhatsApp** en Estadísticas (sustituye a "PDF" e "Informe del mes"), y PDF del día y de la semana en Compartir.
+- El % se calcula igual en todas partes (pantalla y los cuatro informes). El informe del mes antes no contaba las justificadas en el total; ahora sí, como la pantalla.
+- **"Semanal" = semana natural** (de lunes a domingo). Antes eran los últimos 7 entrenamientos, que eran casi tres semanas.
+- **Permisos (superadmin):** un equipo no puede estar a la vez en "edita" y en "ve en solo lectura". Si edita, la casilla de ver se bloquea ("ya lo edita"), y al revés. Al guardar se limpia lo que ya estuviera duplicado.
+
+### Corregido
+
+- Con un mes elegido en Estadísticas, la asistencia a partidos sumaba los de toda la temporada; ahora solo los de ese mes.
+
+### Probado
+
+- `att_reports.test.js` (nuevo, 63 aserciones): puntuales fuera de la media y al final, semana natural, misma estructura en los 4 periodos, familias sin datos internos, los 8 PDF (4 periodos × 2 versiones) sin tablas fuera de página, pantalla de Estadísticas y casillas de permisos.
+- Ajustados a la regla nueva: `attendance_addedat`, `guests_optional_sessions`, `injury_attendance_bug`, `month_report_and_requests` y `season_simulation`.
+
 ## [Sin publicar] · kortline-v3 · Directo en horizontal: mesa de anotación con los dos equipos (B-LIVELS1, dev.129, 2026-11-24)
 
 Mario, tras ver un vídeo de una app de mesa de anotación: *"creo que me equivoqué intentándolo hacer en vertical... hay que hacerlo en horizontal"*. Eligió la **opción A** (los dos equipos, uno a cada lado), que salga **en horizontal por defecto en móvil y tablet** sin quitar el vertical, y para el rival: *"un cuadrado grande para el equipo, o los jugadores si se puede, pero el equipo siempre"*.

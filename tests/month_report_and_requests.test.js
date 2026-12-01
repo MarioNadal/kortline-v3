@@ -24,7 +24,7 @@ async function run() {
   const txt = win._monthReportText(dta);
   r.assert(/Informe de/.test(txt) && /Entrenamientos:\* 4/.test(txt) && /45-38/.test(txt) && !/undefined|NaN/.test(txt), "B-MONTH1: el texto para WhatsApp sale completo y sin textos rotos");
   win.S.teamId = "t1"; win.openMonthReportModal();
-  r.assert(!!win.document.getElementById("mr-preview") && win.document.getElementById("mr-preview").textContent.length > 20, "B-MONTH1: la ventana del informe muestra la vista previa");
+  r.assert(!!win.document.getElementById("rep-preview") && win.document.getElementById("rep-preview").textContent.length > 20, "B-MONTH1: la ventana del informe muestra la vista previa");
   const before = JSON.stringify({ s: win.S.sessions, m: win.S.matches, t: win.S.teams });
   win._monthReportData("t1", ym); win._monthReportText(dta);
   r.assert(JSON.stringify({ s: win.S.sessions, m: win.S.matches, t: win.S.teams }) === before, "B-MONTH1: el informe no cambia ningún dato");
