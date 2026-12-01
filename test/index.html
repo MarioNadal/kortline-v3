@@ -180,6 +180,8 @@ body{font-family:var(--font-b);background:var(--bg);color:var(--tx);min-height:1
 /* ── Modals ── */
 .modal{background:var(--s);border-radius:20px 20px 0 0;border-top:1px solid var(--border);position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;padding:20px;max-height:92vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--navy2) var(--s);box-sizing:border-box;z-index:10000;animation:modalSlideUp .3s ease;overscroll-behavior:none;}
 @keyframes modalSlideUp{from{transform:translateX(-50%) translateY(100%);}to{transform:translateX(-50%) translateY(0);}}
+/* v3.0.0-dev.131 · B-NORELOAD1: una ventana que se repinta (pestañas, refrescos) no vuelve a "subir" */
+.modal.modal-noanim{animation:none!important;}
 .modal::-webkit-scrollbar{width:4px;}
 .modal::-webkit-scrollbar-track{background:var(--s);}
 .modal::-webkit-scrollbar-thumb{background:var(--navy2);border-radius:2px;}
@@ -2582,7 +2584,7 @@ const CLUB_AUTH_EMAIL = "club-cbjaca@kortline.app";
 // pesar de decenas de cambios reales -- ahora vive en UNA sola constante que
 // hay que bumpear junto con CACHE_VERSION (sw.js) en cada release, para que
 // no se vuelvan a desincronizar.
-const APP_VERSION = "3.0.0-dev.130";
+const APP_VERSION = "3.0.0-dev.131";
 
 let _cloudEnabled = false;   // true solo si FIREBASE_CONFIG está rellenado
 let _fbReady = false;        // true tras resolver el estado de auth inicial
@@ -3783,7 +3785,105 @@ function _teamSessionEntries(tid,opts){
     const optType=isOpt?(ps.optType==="voluntario"&&v&&v._optType==="tecnificacion"?"tecnificacion":ps.optType):null;
     return{date:ps.date,data:v,isOpt,optType};
   });
-  return(opts&&opts.includeOptional)?entries:entries.filter(e=>!e.isOpt);
+  // v3.0.0-dev.131 · B-CANCEL1: un entreno CANCELADO (sess._cancelled) no
+  // es un entrenamiento: fuera de % / riesgo FEB / rachas / gráficas /
+  // informes / convocatorias -- todo eso pasa por aquí. Quien quiera
+  // enseñarlos (Historial, informes) pide {includeCancelled:true}.
+  const out=(opts&&opts.includeCancelled)?entries:entries.filter(e=>!_sessCancel(e.data));
+  return(opts&&opts.includeOptional)?out:out.filter(e=>!e.isOpt);
+}
+/* ═══════════════════════════════════════
+   ENTRENOS CANCELADOS · v3.0.0-dev.131 · B-CANCEL1
+   Mario: "opción de cancelar o suspender entrenamientos en casos diversos,
+   por ejemplo no hay jugadores suficientes, o como esta semana que el
+   polideportivo no estaba disponible por las elecciones". Se guarda en la
+   propia sesión del día: S.sessions[sk(tid,date)]._cancelled =
+   {reason, note, at}. Una escritura por día cancelado. Si ya se había
+   pasado lista no se borra nada: solo deja de contar (y vuelve a contar
+   si se deshace la cancelación). Solo entrenos oficiales.
+═══════════════════════════════════════ */
+const CANCEL_REASONS=[["players","👥 Faltan jugadores"],["venue","🏟️ Pista no disponible"],["weather","🌧️ Tiempo o fuerza mayor"],["holiday","📅 Festivo o vacaciones"],["other","❔ Otro motivo"]];
+function _sessCancel(d){return d&&d._cancelled&&d._cancelled.reason?d._cancelled:null;}
+function _cancelReasonText(c,withEmoji){
+  if(!c)return"";
+  const f=CANCEL_REASONS.find(x=>x[0]===c.reason)||CANCEL_REASONS[CANCEL_REASONS.length-1];
+  const lbl=withEmoji===false?f[1].replace(/^\S+\s/,""):f[1];
+  return lbl+(c.note?" · "+c.note:"");
+}
+function openCancelTrainingModal(tid,date){
+  tid=tid||S.teamId;date=date||S.date;
+  if(!_requireEdit(tid))return;
+  const t=S.teams.find(x=>x.id===tid);if(!t)return;
+  const cur=S.sessions[sk(tid,date)]||{};
+  const hasMarks=pl(tid).some(p=>cur[p.id]!==undefined);
+  document.getElementById("m-cancel")?.remove();
+  const el=document.createElement("div");el.id="m-cancel";
+  el.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.88);z-index:9999;display:flex;align-items:flex-end;justify-content:center;";
+  el.onclick=e=>{if(e.target===el)el.remove();};
+  el._reason="";
+  el.innerHTML=`<div class="modal"><div class="mhandle"></div>
+    <div class="mtitle">🚫 Cancelar entreno</div>
+    <div class="msub">${esc(t.name)} · ${esc(cap(fd(date,false)))}<br/>No contará para nadie en la asistencia (ni en el riesgo FEB). Se puede deshacer.</div>
+    <div class="fg"><label class="fl">Motivo</label><div class="ptabs" id="cxl-reasons" style="margin-bottom:0">${CANCEL_REASONS.map(([id,l])=>`<button type="button" class="ptab" data-r="${id}" onclick="_cxlPick('${id}')">${l}</button>`).join("")}</div></div>
+    <div class="fg"><label class="fl">Nota (opcional)</label><input class="fi" id="cxl-note" maxlength="80" placeholder="ej. pabellón cerrado por las elecciones"/></div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="cxl-multi" onchange="document.getElementById('cxl-until-wrap').style.display=this.checked?'':'none'"/> Cancelar también los días siguientes</label>
+    <div class="fg" id="cxl-until-wrap" style="display:none"><label class="fl">Hasta (incluido)</label><input type="date" class="fi" id="cxl-until" min="${date}" value="${_addDaysISO(date,6)}"/><div style="font-size:11px;color:var(--tm);margin-top:4px">Se cancelan los días con entreno en el horario del equipo${t.schedule&&Object.keys(t.schedule).length?" ("+Object.keys(t.schedule).sort().map(i=>DAYS[i]).join(", ")+")":""}.</div></div>
+    ${hasMarks?`<div style="font-size:12px;color:#f59e0b;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:8px 10px;margin-bottom:10px">⚠️ Este día ya tiene lista pasada. No se borra, pero dejará de contar mientras esté cancelado.</div>`:""}
+    <button class="btn-p" style="background:linear-gradient(135deg,#ef4444,#b91c1c)" onclick="confirmCancelTraining('${tid}','${date}')">🚫 Cancelar entreno</button>
+    <button class="btn-s" onclick="document.getElementById('m-cancel').remove()">Volver</button>
+  </div>`;
+  document.body.appendChild(el);
+}
+function _cxlPick(id){
+  const el=document.getElementById("m-cancel");if(!el)return;el._reason=id;
+  el.querySelectorAll("#cxl-reasons .ptab").forEach(b=>b.classList.toggle("on",b.dataset.r===id));
+}
+// Días a cancelar: el elegido y, si se pide, los días de entreno del
+// horario fijo hasta `until` (máx. 62 días, por si se teclea mal el año).
+function _cancelDates(tid,date,until){
+  const t=S.teams.find(x=>x.id===tid);const out=[date];
+  if(!until||until<=date)return out;
+  for(let d=_addDaysISO(date,1),n=0;d<=until&&n<62;d=_addDaysISO(d,1),n++){
+    if(t&&t.schedule&&t.schedule.hasOwnProperty(_weekdayIdxForDate(d)))out.push(d);
+  }
+  return out;
+}
+function confirmCancelTraining(tid,date){
+  if(!_requireEdit(tid))return;
+  const el=document.getElementById("m-cancel");
+  const reason=el&&el._reason;
+  if(!reason){toast("⚠️ Elige un motivo");return;}
+  const note=(document.getElementById("cxl-note")?.value||"").trim().slice(0,80);
+  const until=document.getElementById("cxl-multi")?.checked?document.getElementById("cxl-until")?.value:null;
+  // lo que hubiera sin guardar en el pase de lista se guarda antes (no se pierde)
+  if(S._attDraft&&S._attDraft.teamId===tid){_attFlushDraft();S._attDraft=null;clearDirty();}
+  const dates=_cancelDates(tid,date,until);
+  const at=new Date().toISOString();
+  dates.forEach(d=>{const k=sk(tid,d);S.sessions[k]={...(S.sessions[k]||{}),_cancelled:{reason,note,at}};});
+  save();el?.remove();render();
+  toast(dates.length>1?`🚫 ${dates.length} entrenos cancelados`:"🚫 Entreno cancelado");
+}
+function undoCancelTraining(tid,date){
+  tid=tid||S.teamId;date=date||S.date;
+  if(!_requireEdit(tid))return;
+  const k=sk(tid,date);const cur=S.sessions[k];if(!cur||!cur._cancelled)return;
+  const sess={...cur};delete sess._cancelled;
+  if(Object.keys(sess).length)S.sessions[k]=sess;else delete S.sessions[k];
+  save();render();toast("↩️ Entreno recuperado");
+}
+// Tarjeta "cancelado" (Hoy y pase de lista).
+function _cancelCardHtml(tid,date,c,opts){
+  opts=opts||{};const ro=_isReadOnlyTeam(tid);
+  return`<div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.3);border-radius:12px;padding:14px;margin-bottom:12px">
+    <div style="font-weight:900;font-size:16px;color:#ef4444;margin-bottom:4px">🚫 Entreno cancelado</div>
+    <div style="font-size:14px;color:var(--tx)">${esc(_cancelReasonText(c))}</div>
+    <div style="font-size:11px;color:var(--tm);margin-top:4px">No cuenta en la asistencia de nadie.</div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      ${opts.open?`<button onclick="navTo('att',{teamId:'${tid}',date:'${date}',attOpt:false})" style="flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--td);font-weight:700;cursor:pointer">Ver</button>`:""}
+      ${!ro&&!opts.open?`<button onclick="undoCancelTraining('${tid}','${date}')" style="flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--td);font-weight:700;cursor:pointer">↩️ Deshacer: sí hay entreno</button>`:""}
+      <button onclick="S.teamId='${tid}';navTo('share',{date:'${date}',attOpt:false})" style="flex:1;padding:10px;border-radius:9px;border:none;background:linear-gradient(135deg,#25d366,#128c7e);color:white;font-weight:800;cursor:pointer">📤 Avisar</button>
+    </div>
+  </div>`;
 }
 function _playerStartDate(p,sessList){
   if(p.addedAt)return p.addedAt;
@@ -4500,6 +4600,62 @@ function _pdfTxt(v){
   const out=[...t].filter(ch=>{const c=ch.codePointAt(0);return c<=0xFF||keep.includes(ch);}).join("");
   return out.replace(/ {2,}/g," ").replace(/^ (?=\S)/,out.startsWith(" ")&&!t.startsWith(" ")?"":" ");
 }
+// v3.0.0-dev.131 · B-NORELOAD1: Mario -- "al sacarlas a PDF o WhatsApp no
+// quiero que recargue todo el cacharro, que se sale por un momento; quiero
+// una recarga limpia, en toda la aplicación". doc.save() de jsPDF (y
+// XLSX.writeFile) en el móvil, y sobre todo en la app instalada de iPhone,
+// abren el fichero FUERA de la app y luego vuelve. Ahora todos los
+// ficheros pasan por aquí: en el móvil se abre el menú de compartir del
+// sistema por encima de la app (WhatsApp, Guardar en Archivos...), y si no
+// se puede, se descarga con un enlace invisible, sin cambiar de página.
+function _isMobileDevice(){return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"")||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform||""));}
+function _downloadBlob(blob,fn){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=fn;a.rel="noopener";a.style.display="none";
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{try{URL.revokeObjectURL(url);}catch(e){}a.remove();},4000);
+}
+function _deliverFile(blob,fn,type){
+  try{
+    if(_isMobileDevice()&&navigator.canShare&&typeof File!=="undefined"){
+      const file=new File([blob],fn,{type:type||blob.type});
+      if(navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:fn}).catch(e=>{if(!e||e.name!=="AbortError")_downloadBlob(blob,fn);});
+        return;
+      }
+    }
+  }catch(e){}
+  _downloadBlob(blob,fn);
+}
+// B-NORELOAD1: muchas ventanas se "refrescan" quitándolas y volviéndolas a
+// crear (o cambiando su contenido entero) -- y cada vez repetían la
+// animación de subir desde abajo, como si se cerrara y abriera la app. Si
+// una ventana con el mismo id (o el contenido de la misma ventana) vuelve
+// a aparecer en menos de medio segundo, es un repintado: sin animación.
+(function _modalNoReanim(){
+  const start=()=>{
+    if(typeof MutationObserver==="undefined"||!document.body)return;
+    const seen={};
+    new MutationObserver(recs=>{
+      const now=Date.now();
+      for(const r of recs){
+        const pid=r.target&&r.target.id;
+        r.removedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.id)seen[n.id]=now;if(pid&&n.classList.contains("modal"))seen["in:"+pid]=now;});
+        r.addedNodes.forEach(n=>{
+          if(n.nodeType!==1)return;
+          const again=(n.id&&now-(seen[n.id]||0)<500)||(pid&&n.classList.contains("modal")&&now-(seen["in:"+pid]||0)<500);
+          if(again)(n.classList.contains("modal")?[n]:[...n.querySelectorAll(".modal")]).forEach(x=>x.classList.add("modal-noanim"));
+        });
+      }
+    }).observe(document.body,{childList:true}); // solo hijos directos del body (las ventanas): barato
+  };
+  if(document.body)start();else document.addEventListener("DOMContentLoaded",start);
+})();
+function _xlsxSave(wb,fn){
+  if(typeof URL==="undefined"||typeof URL.createObjectURL!=="function"){XLSX.writeFile(wb,fn);return;} // entorno sin blobs: como antes
+  const out=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+  _deliverFile(new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),fn);
+}
 function _safeJsPDF(){
   const {jsPDF}=window.jspdf;
   const deep=x=>Array.isArray(x)?x.map(deep):(x&&typeof x==="object"&&!(x instanceof Date))?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,k==="styles"?v:deep(v)])):_pdfTxt(x);
@@ -4508,6 +4664,9 @@ function _safeJsPDF(){
     const t=doc.text.bind(doc);
     doc.text=(txt,...a)=>t(Array.isArray(txt)?txt.map(_pdfTxt):_pdfTxt(txt),...a);
     if(doc.autoTable){const at=doc.autoTable.bind(doc);doc.autoTable=o=>at({...o,head:o.head&&deep(o.head),body:o.body&&deep(o.body),foot:o.foot&&deep(o.foot)});}
+    // B-NORELOAD1: se cambia el save() propio de jsPDF (no uno puesto a
+    // propósito por un test, que se respeta).
+    if(/returnPromise/.test(String(doc.save)))doc.save=fn=>{_deliverFile(doc.output("blob"),fn,"application/pdf");return doc;};
     return doc;
   };
 }
@@ -4772,7 +4931,7 @@ function _calendarItems(tid,weeks){
   const add=(o)=>items.push(o);
   for(let d=from;d<=to;d=_addDaysISO(d,1)){
     const wi=_weekdayIdxForDate(d);
-    if(t.schedule&&Object.prototype.hasOwnProperty.call(t.schedule,wi))add({uid:`kl-${tid}-tr-${d}`,date:d,time:t.schedule[wi]||"",mins:90,title:`🏋️ Entreno · ${t.name}`});
+    if(t.schedule&&Object.prototype.hasOwnProperty.call(t.schedule,wi)&&!_sessCancel(S.sessions[sk(tid,d)]))add({uid:`kl-${tid}-tr-${d}`,date:d,time:t.schedule[wi]||"",mins:90,title:`🏋️ Entreno · ${t.name}`}); // B-CANCEL1: sin los cancelados
     OPT_TYPES.forEach(type=>{
       const fixed=_optSchedHas(t,type,wi);const sess=S.sessions[skO(tid,d,type)];
       if(fixed||sess)add({uid:`kl-${tid}-${type}-${d}`,date:d,time:(_optSched(t,type)||{})[wi]||(sess&&sess._time)||"",mins:90,title:`${type==="tecnificacion"?"🎯 Tecnificación":"🙋 Voluntario"} · ${t.name}`});
@@ -4949,7 +5108,10 @@ function _attReportData(tid,kind,ref,opts){
   const incidents=[];pl(tid).forEach(p=>playerIncidents(p).forEach(i=>{if(inR(i.date))incidents.push({p,i});}));
   incidents.sort((a,b)=>(a.i.date||"").localeCompare(b.i.date||""));
   const mvps=mvpHistory(t).filter(v=>inR(v.date)).map(v=>({v,p:pl(tid).find(x=>x.id===v.playerId)})).filter(x=>x.p);
-  return{t,tid,kind,ref,R,ym:R.ym,thr,isOpt,sess,opt,team,teamActive,guests,rows:[...team,...guests],avg,low,streaks,best,injured,
+  // B-CANCEL1: entrenos cancelados del periodo (aparte, no cuentan)
+  const cancelled=_teamSessionEntries(tid,{includeCancelled:true}).filter(e=>inR(e.date)&&_sessCancel(e.data)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>({date:e.date,c:_sessCancel(e.data)}));
+  const dayCancel=kind==="day"&&!isOpt?_sessCancel(sess[0].data):null;
+  return{t,tid,kind,ref,R,ym:R.ym,thr,isOpt,sess,opt,cancelled,dayCancel,team,teamActive,guests,rows:[...team,...guests],avg,low,streaks,best,injured,
     perSess,months,matches,topScorers,injuries,incidents,mvps,coaches:(t.coaches||[]).filter(Boolean)};
 }
 // Compatibilidad: el informe del mes de dev.121 es ahora el informe "month".
@@ -4970,6 +5132,12 @@ function _attReportText(d,o){
   }else L.push(`${{week:"🗓️",month:"📆",season:"🏆"}[d.kind]} *Informe de asistencia · ${d.R.period}*`);
   coaches.forEach(c=>L.push(`👟 ${c}`));
   L.push(SEP);
+  if(d.dayCancel){
+    L.push(`🚫 *Entrenamiento cancelado*`);
+    L.push(`Motivo: ${_cancelReasonText(d.dayCancel)}`);
+    L.push("");L.push(`_${realClub||t.name}_`);
+    return L.join("\n");
+  }
   if(d.kind==="day"){
     const data=d.sess[0].data,T=d.team;
     const att=T.filter(r=>r.state==="present"||r.state==="late").length;
@@ -5009,6 +5177,7 @@ function _attReportText(d,o){
     if(internal&&d.low.length)L.push(`⚠️ *Por debajo del ${thr}%:* ${d.low.length}`);
     if(d.opt.length){const v=d.opt.filter(e=>e.optType!=="tecnificacion").length;L.push(`🙋 Voluntarios: ${v} · 🎯 Tecnificaciones: ${d.opt.length-v}`);}
     if(d.matches.length)L.push(`🏀 *Partidos:* ${d.matches.length} (${w}V · ${l}D)`);
+    if(d.cancelled.length)L.push(`🚫 *Cancelados:* ${d.cancelled.length} (no cuentan)`);
     L.push(SEP);
     L.push(`👥 *Plantilla (${d.teamActive.length})*`);
     if(!d.teamActive.length)L.push("Sin entrenamientos en este periodo.");
@@ -5027,6 +5196,10 @@ function _attReportText(d,o){
         if(internal&&s.exercises&&feat.exercises)L.push(`   📋 ${s.exercises.slice(0,80)}`);
         if(internal&&s.notes)L.push(`   📝 ${s.notes}`);
       });
+    }
+    if(d.cancelled.length){
+      L.push(SEP);L.push(`🚫 *Entrenos cancelados (${d.cancelled.length})*`);
+      d.cancelled.forEach(x=>L.push(`• ${cap(fd(x.date,true))} — ${_cancelReasonText(x.c)}`));
     }
     if(d.matches.length){
       L.push(SEP);L.push(`🏀 *Partidos (${d.matches.length})* · ${w}V ${l}D`);
@@ -5083,6 +5256,18 @@ function _attReportPDF(d,o){
   doc.text("Generado el "+new Date().toLocaleDateString("es-ES"),W-M,33,{align:"right"});
   // ── Tarjetas de resumen
   let y=46;
+  if(d.dayCancel){
+    doc.setFillColor(254,242,242);doc.setDrawColor(...BAD);doc.setLineWidth(0.4);doc.roundedRect(M,y,CW,34,3,3,"FD");
+    doc.setFont("helvetica","bold");doc.setFontSize(18);doc.setTextColor(...BAD);doc.text("Entrenamiento cancelado",W/2,y+13,{align:"center"});
+    doc.setFont("helvetica","normal");doc.setFontSize(11);doc.setTextColor(...INK);
+    doc.text(doc.splitTextToSize("Motivo: "+_cancelReasonText(d.dayCancel,false),CW-16),W/2,y+22,{align:"center"});
+    doc.setFontSize(8);doc.setTextColor(...MUTED);doc.text("No cuenta en la asistencia de nadie.",W/2,y+30,{align:"center"});
+    doc.setFontSize(7);doc.setTextColor(...GREY);doc.text(`${realClub||"Kortline"} · ${t.name||""}`,M,291);
+    const fnc=(t.name||"equipo").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+    doc.save(`${fnc}_cancelado_${d.R.from}.pdf`);
+    toast("📄 PDF descargado · entreno cancelado");
+    return doc;
+  }
   const T=d.team;
   let kpis;
   if(isDay){
@@ -5185,6 +5370,12 @@ function _attReportPDF(d,o){
     section("Mes a mes","Solo la plantilla");
     table(["Mes","Entrenos","Asistencia","%",""],d.months.map(m=>[_monthLabel(m.ym),m.n,`${m.att}/${m.tot}`,m.pct!=null?m.pct+"%":"—",m.pct]),
       {leftHead:[0],pctCol:3,barCol:4,columnStyles:{0:{cellWidth:44,fontStyle:"bold"},1:C({cellWidth:22}),2:C({cellWidth:26}),3:C({cellWidth:16})}});
+  }
+  // ── Entrenos cancelados
+  if(d.cancelled.length){
+    section(`Entrenos cancelados (${d.cancelled.length})`,"No cuentan en la asistencia",BAD);
+    table(["Fecha","Motivo","Nota"],d.cancelled.map(x=>{const f=_cancelReasonText({reason:x.c.reason},false);return[cap(fd(x.date,true)),f,x.c.note||""];}),
+      {headColor:BAD,leftHead:[0,1,2],columnStyles:{0:{cellWidth:34,fontStyle:"bold"},1:{cellWidth:56}}});
   }
   // ── Partidos
   if(d.matches.length){
@@ -5289,7 +5480,12 @@ function _renderAttReportModal(){
       ?`<div style="font-size:13px;color:var(--td);padding:10px 12px;background:var(--s2);border:1px solid var(--border);border-radius:9px">🏆 ${esc(_attReportRange(tid,"season").period)} — desde el inicio de temporada hasta hoy</div>`
       :`<select class="fi" id="rep-ref" onchange="_repState.ref=this.value;_renderAttReportModal()">${opts.map(o=>`<option value="${o[0]}" ${o[0]===cur?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
   const txt=_attReportText(_attReportData(tid,st.kind,st.ref),{internal:st.internal});
-  el.innerHTML=`<div class="modal"><div class="mhandle"></div>
+  // B-NORELOAD1: si la ventana ya está abierta, solo se cambia lo de dentro
+  // (sin volver a "subir" ni perder el scroll).
+  let modal=el.querySelector(".modal");
+  if(!modal){modal=document.createElement("div");modal.className="modal";el.appendChild(modal);}
+  const keepScroll=modal.scrollTop;
+  modal.innerHTML=`<div class="mhandle"></div>
     <div class="mtitle">📄 Informes de asistencia</div>
     <div class="msub">El mismo informe en PDF y por WhatsApp. Los <b>puntuales</b> salen aparte, al final, y no cuentan en la media.</div>
     <div class="view-tabs" style="margin-bottom:10px">${["day","week","month","season"].map(k=>`<button class="view-tab ${st.kind===k?"on":""}" onclick="_repState.kind='${k}';_repState.ref=null;_renderAttReportModal()">${_ATT_KIND_LABEL[k]}</button>`).join("")}</div>
@@ -5305,8 +5501,8 @@ function _renderAttReportModal(){
       <button class="btn-wa" style="flex:1;margin:0" onclick="shareText(document.getElementById('rep-preview').innerText)">💬 WhatsApp</button>
     </div>
     <button class="btn-copy" style="margin-top:8px" onclick="_copyToClipboard(document.getElementById('rep-preview').innerText)">📋 Copiar texto</button>
-    <button class="btn-s" onclick="document.getElementById('m-att-report').remove()" style="margin-top:8px">Cerrar</button>
-  </div>`;
+    <button class="btn-s" onclick="document.getElementById('m-att-report').remove()" style="margin-top:8px">Cerrar</button>`;
+  modal.scrollTop=keepScroll;
 }
 /* ═══════════════════════════════════════
    EXPORT — EXCEL
@@ -5423,7 +5619,7 @@ function exportExcel(){
   }
   const fn=(t?.name||"equipo").replace(/[^a-z0-9]/gi,"_").toLowerCase();
   const suf=sf==="risk"?"_riesgo":sf==="str"?"_racha":"";
-  XLSX.writeFile(wb,`${fn}_temporada${suf}.xlsx`);
+  _xlsxSave(wb,`${fn}_temporada${suf}.xlsx`);
   toast("📊 Excel generado correctamente");
 }
 /* ═══════════════════════════════════════
@@ -5527,7 +5723,7 @@ function exportMatchesExcel(){
   [6,7,8].forEach(c=>{for(let r=1;r<=rg.e.r;r++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)cell.z="0%";}});
   XLSX.utils.book_append_sheet(wb,ws,"Partidos");
   const fn=(t?.name||"equipo").replace(/[^a-z0-9]/gi,"_").toLowerCase();
-  XLSX.writeFile(wb,`${fn}_partidos.xlsx`);
+  _xlsxSave(wb,`${fn}_partidos.xlsx`);
   toast("📊 Excel generado correctamente");
 }
 /* ═══════════════════════════════════════
@@ -5595,7 +5791,7 @@ function exportTeamKPIsExcel(){
   ws["!cols"]=[{wch:34},{wch:12},{wch:50}];
   XLSX.utils.book_append_sheet(wb,ws,"KPIs equipo");
   const fn=(t?.name||"equipo").replace(/[^a-z0-9]/gi,"_").toLowerCase();
-  XLSX.writeFile(wb,`${fn}_kpis_equipo.xlsx`);
+  _xlsxSave(wb,`${fn}_kpis_equipo.xlsx`);
   toast("📊 Excel generado correctamente");
 }
 /* ═══════════════════════════════════════
@@ -6058,6 +6254,15 @@ function hoy(){
   const trainingCardsArr=todayTeams_sorted.map(t=>{
     const time=t.schedule&&t.schedule[ti]; // un entrenamiento sorpresa (B-HOY2) nunca tiene hora fija
     const sess=so(t.id,today);
+    const _cxl=_sessCancel(sess); // B-CANCEL1
+    if(_cxl)return`<div style="background:var(--s);border:1px solid rgba(239,68,68,.3);border-radius:14px;margin-bottom:12px;overflow:hidden">
+      <div style="height:4px;background:${t.color}"></div>
+      <div style="padding:14px 14px 2px">
+        <div style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--td);margin-bottom:3px">🏋️ ENTRENAMIENTO</div>
+        <div style="font-weight:900;font-size:18px;margin-bottom:8px">${esc(t.name)}${time?`<span style="font-size:12px;color:var(--td);font-weight:400"> · <s>🕐 ${esc(time)}h</s></span>`:""}</div>
+        ${_cancelCardHtml(t.id,today,_cxl,{open:true})}
+      </div>
+    </div>`;
     // v3.0.0-dev · B-GUEST2: idem buildDailyText -- excluye puntuales de
     // partido (no entrenan) del resumen "Hoy" para no contarlos como
     // presentes por defecto en un entrenamiento al que no van.
@@ -6097,6 +6302,7 @@ function hoy(){
         <div style="display:flex;gap:8px">
           <button onclick="navTo('att',{teamId:'${t.id}',date:'${today}',attOpt:false})" style="flex:1;padding:11px;border-radius:9px;border:none;font-weight:800;font-size:14px;cursor:pointer;background:${(done||_isReadOnlyTeam(t.id))?"var(--s2)":"linear-gradient(135deg,var(--orange),var(--orange2))"};color:${(done||_isReadOnlyTeam(t.id))?"var(--td)":"white"}">${_isReadOnlyTeam(t.id)?"👁 Ver asistencia":done?"✏️ Editar lista":"📋 Pasar lista"}</button>
           ${done?`<button onclick="S.teamId='${t.id}';navTo('share',{date:'${today}',attOpt:false})" style="width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:20px">📤</button>`:""}
+          ${!done&&!_isReadOnlyTeam(t.id)?`<button onclick="openCancelTrainingModal('${t.id}','${today}')" title="Cancelar entreno" aria-label="Cancelar entreno" style="width:46px;height:46px;border-radius:9px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);cursor:pointer;font-size:18px">🚫</button>`:""}
         </div>
       </div>
     </div>`;
@@ -6184,7 +6390,7 @@ function hoy(){
   todayTeams_sorted.forEach((t,i)=>{
     const sess=so(t.id,today);
     _tl.push({time:(t.schedule&&t.schedule[ti])||"",kind:"training",html:trainingCardsArr[i],
-      pending:pl(t.id).filter(p=>sess[p.id]).length===0,name:t.name,tid:t.id,attOpt:false});
+      pending:pl(t.id).filter(p=>sess[p.id]).length===0&&!_sessCancel(sess),name:t.name,tid:t.id,attOpt:false}); // B-CANCEL1: cancelado = nada pendiente
   });
   optPairsToday.forEach((pr,i)=>{
     const sessO=soO(pr.t.id,today,pr.type);
@@ -6613,6 +6819,10 @@ function att(){
       </div>`;
     }
   })():"";
+  // v3.0.0-dev.131 · B-CANCEL1: día cancelado -> en vez de la lista, el aviso
+  // (con deshacer y "avisar a las familias"). La lista guardada no se toca.
+  const _attCxl=!S.attOpt?_sessCancel(sess):null;
+  const _attBody=_attCxl?`${_cancelCardHtml(S.teamId,S.date,_attCxl)}`:null;
   return`<header class="header"><div class="hrow">
     <button class="bbtn" onclick="navBack()">←</button>
     <div style="flex:1"><div style="font-family:var(--font-d);font-weight:900;font-size:18px">Pase de Lista</div><div style="font-size:11px;color:var(--orange)">${esc(t?.name||"")}</div></div>
@@ -6630,7 +6840,7 @@ function att(){
     ${optSiblingsHtml}
     ${bdayReminderHtml}
     ${injReminderHtml}
-    <div class="agrid">${agrid}</div>
+    ${_attBody!==null?_attBody+`</div>${navBar()}`:`<div class="agrid">${agrid}</div>
     ${filterBanner}
     ${bulkRow}
     <div class="card card-2col">${prows}</div>
@@ -6646,8 +6856,9 @@ function att(){
       }
       <button onclick="saveAttAndShare()" title="Compartir por WhatsApp" style="width:50px;height:50px;border-radius:8px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:22px;flex-shrink:0">📤</button>
     </div>
+    ${!S.attOpt&&!_isReadOnlyTeam(S.teamId)?`<button onclick="openCancelTrainingModal(S.teamId,S.date)" style="width:100%;margin-top:14px;padding:11px;border-radius:9px;border:1px dashed rgba(239,68,68,.4);background:transparent;color:#ef4444;font-weight:700;font-size:13px;cursor:pointer">🚫 Cancelar este entreno (no hay entreno)</button>`:""}
   </div>
-  ${navBar()}`;
+  ${navBar()}`}`;
 }
 /* ═══════════════════════════════════════
    STATS SCREEN  ← MAJOR UPGRADE
@@ -7015,6 +7226,10 @@ function hist(){
   const _hr=_histSeasonRange();
   const seasonEntries=allEntries.filter(e=>_inDateRange(e.date,_hr));
   const optEntries=_teamSessionEntries(S.teamId,{includeOptional:true}).filter(e=>e.isOpt&&_inDateRange(e.date,_hr)).sort((a,b)=>b.date.localeCompare(a.date));
+  // B-CANCEL1: entrenos cancelados, en su bloque aparte (no cuentan)
+  const cxlEntries=_teamSessionEntries(S.teamId,{includeCancelled:true}).filter(e=>!e.isOpt&&_sessCancel(e.data)&&_inDateRange(e.date,_hr)&&(!S.histMonth||e.date.startsWith(S.histMonth))).sort((a,b)=>b.date.localeCompare(a.date));
+  const cxlRowsHtml=cxlEntries.length?`<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><div style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#ef4444;white-space:nowrap">🚫 Cancelados (${cxlEntries.length})</div><div style="flex:1;height:1px;background:var(--border)"></div></div>
+    <div class="card">${cxlEntries.map((e,i)=>`<div class="he hist-cxl" style="${i===cxlEntries.length-1?"border-bottom:none":""}"><div style="display:flex;align-items:center;gap:8px"><div onclick="S.attOpt=false;S.date='${e.date}';navTo('att')" style="flex:1;cursor:pointer"><div style="font-family:var(--font-d);font-weight:700;font-size:16px;text-decoration:line-through;color:var(--td)">${fd(e.date,true)}</div><div style="font-size:12px;color:#ef4444;margin-top:2px">${esc(_cancelReasonText(_sessCancel(e.data)))}</div></div><button onclick="navTo('share',{date:'${e.date}',attOpt:false})" style="background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);border-radius:7px;padding:6px 9px;cursor:pointer;font-size:16px">📤</button></div></div>`).join("")}</div>`:"";
   const months=[...new Set(seasonEntries.map(e=>e.date.slice(0,7)))].sort().reverse();
   if(S.histMonth&&!months.includes(S.histMonth))S.histMonth=null;
   const entries=S.histMonth?seasonEntries.filter(e=>e.date.startsWith(S.histMonth)):seasonEntries;
@@ -7125,7 +7340,7 @@ function hist(){
     <div style="flex:1"><div style="font-family:var(--font-d);font-weight:900;font-size:18px">📋 Historial</div><div style="font-size:11px;color:var(--orange)">${esc(t?.name||"")} · ${seasonEntries.length} sesiones${_hr.kind!=="none"?" · "+esc(_hr.label):""}</div></div>
     <button class="bbtn" onclick="navTo('share',{date:td(),attOpt:false})">📤</button>
   </div></header>
-  <div class="content">${seasonSel}${monthSel}${mStats}${rows}${optRowsHtml}</div>
+  <div class="content">${seasonSel}${monthSel}${mStats}${rows}${cxlRowsHtml}${optRowsHtml}</div>
   ${navBar()}`;
 }
 /* ═══════════════════════════════════════
@@ -7364,10 +7579,10 @@ function buildDailyText(tid,date,showMotivo,opts,isOpt){
 function buildWeeklyText(tid,showMotivo,opts){
   const {coachNames=null,date=null}=opts||{};
   if(!S.teams.some(x=>x.id===tid))return null;
-  const off=_teamSessionEntries(tid).map(e=>e.date).sort();
+  const off=_teamSessionEntries(tid,{includeCancelled:true}).filter(e=>!e.isOpt).map(e=>e.date).sort();
   if(!off.length)return null;
   const d=_attReportData(tid,"week",date||off[off.length-1]);
-  if(!d||!d.sess.length)return null;
+  if(!d||(!d.sess.length&&!d.cancelled.length))return null;
   return _attReportText(d,{internal:!!showMotivo,coachNames});
 }
 // v3.0.0-dev.91 · B-COPYFIX1: Mario reportó que "copiar stats" seguía sin
