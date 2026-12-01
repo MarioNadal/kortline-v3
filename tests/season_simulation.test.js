@@ -100,7 +100,9 @@ async function run() {
   });
 
   assert(dayP.includes("Chaval Puntual"), "buildDailyText incluye al jugador puntual del último entreno");
-  assert(dayP.includes("91%"), "buildDailyText calcula bien el % del día con el invitado incluido");
+  // B-REPORT1: el puntual sale en su sección aparte y NO cuenta en el % del equipo (10/11 con él = 91%; sin él, 9/10 = 90%)
+  assert(dayP.includes("90%") && !dayP.includes("91%"), "buildDailyText: el % del día es solo de la plantilla (90%), sin el puntual");
+  assert(/Puntuales \(1\)[^]*Chaval Puntual/.test(dayP) && !dayP.slice(0, dayP.indexOf("Puntuales")).includes("Chaval Puntual"), "buildDailyText: el puntual va en la sección Puntuales, no entre los presentes de la plantilla");
   assert(conv1.includes("Convocados (7)") && conv1.includes("🏆") && conv1.includes("66 — 57"), "mConvText de m1 (individual) muestra convocatoria y resultado correctos");
   assert(conv2.includes("Chaval Puntual") && conv2.includes("Convocados (1)"), "mConvText de m2 (modo equipo) refleja al invitado como único convocado");
 

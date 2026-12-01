@@ -63,7 +63,7 @@ async function run() {
     const others = TYPES.filter(o => o !== type).some(o => names.some(t => t.includes("Puntual " + lbl(o))));
     r.assert(mine && !others, `Pase de lista · ${lbl(type)}: sale su puntual y no los de las otras sesiones`);
     const txt = win.buildDailyText("t1", today, false, null, type);
-    r.assert(txt.includes("Puntual " + lbl(type)) && !TYPES.filter(o => o !== type).some(o => new RegExp("Puntual " + lbl(o) + "(\\n| ·|$)").test(txt)) && new RegExp("Presentes \\(" + EXP[lbl(type)] + "\\)").test(txt), `WhatsApp · ${lbl(type)}: sus puntuales entre los presentes, sin los de las otras sesiones`);
+    r.assert(txt.includes("Puntual " + lbl(type)) && !TYPES.filter(o => o !== type).some(o => new RegExp("Puntual " + lbl(o) + "(\\n| ·|$)").test(txt)) && (+((txt.match(/Presentes \((\d+)\)/) || [])[1] || 0) + (txt.split("Puntuales")[1] || "").split("\n").filter(l => /^  ✅ /.test(l)).length) === EXP[lbl(type)], `WhatsApp · ${lbl(type)}: sus puntuales presentes (en su sección aparte, B-REPORT1), sin los de las otras sesiones`);
   });
   // Contadores
   ["voluntario", "tecnificacion"].forEach(type => {

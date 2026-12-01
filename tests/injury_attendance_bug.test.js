@@ -63,8 +63,9 @@ async function run() {
   assert(!presentSection.includes("Jugador Lesionado"), "buildDailyText(): el lesionado NO aparece en la sección de Presentes");
   assert(justSection.includes("Jugador Lesionado"), "buildDailyText(): el lesionado SÍ aparece en la sección de Justificados");
 
-  // 4) buildWeeklyText: el % semanal de p1 debe reflejar 2/3, no 3/3.
-  const weekly = win.buildWeeklyText("t1", false, {});
+  // 4) Informe del mes (mismo motor que el semanal desde B-REPORT1; las 3
+  //    sesiones caen en semanas distintas): p1 debe reflejar 2/3, no 3/3.
+  const weekly = win._attReportText(win._attReportData("t1", "month", "2026-09-01"), {});
   // 2 presentes de 3 sesiones = 67%
   const p1Block = weekly.slice(weekly.indexOf("Jugador Lesionado"), weekly.indexOf("Jugador Lesionado") + 200);
   assert(p1Block.includes("2/3") || p1Block.includes("67%"), "buildWeeklyText(): el lesionado muestra 2/3 (o 67%), no 3/3 (100%) — bloque: " + JSON.stringify(p1Block));
