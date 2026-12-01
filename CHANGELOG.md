@@ -3,6 +3,35 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado según [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar] · kortline-v3 · Cancelar entrenos y PDF/Excel sin salir de la app (B-CANCEL1 + B-NORELOAD1, dev.131, 2026-12-01)
+
+Mario: *"poner opción de cancelar o suspender entrenamientos en casos diversos, por ejemplo no hay jugadores suficientes, o como esta semana que el polideportivo no estaba disponible por las elecciones"* y *"al sacarlas a PDF o WhatsApp no quiero que recargue todo el cacharro, que se sale por un momento; quiero una recarga limpia, en toda la aplicación"*.
+
+### Añadido
+
+- **Cancelar un entreno** (🚫 en la tarjeta de Hoy o "Cancelar este entreno" al final del pase de lista):
+  - Motivo: 👥 faltan jugadores · 🏟️ pista no disponible · 🌧️ tiempo o fuerza mayor · 📅 festivo o vacaciones · ❔ otro, y una nota opcional (p. ej. "elecciones").
+  - **Varios días de una vez**: "Cancelar también los días siguientes, hasta…" cancela los días de entreno del horario del equipo hasta esa fecha.
+  - Un día cancelado **no cuenta para nadie**: ni en el %, ni en el riesgo FEB, ni en las rachas, gráficas, informes o convocatorias.
+  - Si ya se había pasado lista, **no se borra**; solo deja de contar. **↩️ Deshacer** la recupera tal cual.
+  - Se ve en Hoy (con la hora tachada, sin "Toca pasar lista"), en el pase de lista (aviso en lugar de la lista), en **Historial** (bloque "🚫 Cancelados") y en los informes de semana, mes y temporada (sección "Entrenos cancelados", en PDF y WhatsApp).
+  - **📤 Avisar**: el WhatsApp (y el PDF) del día cancelado es un aviso para las familias con el motivo.
+  - El calendario para el móvil (.ics) ya no incluye los entrenos cancelados.
+  - Solo quien puede editar el equipo puede cancelar.
+
+### Cambiado
+
+- **PDF y Excel sin salir de la app** (en toda la aplicación: informes, partidos, KPIs, estadísticas del partido). En el móvil se abre el menú de compartir del sistema por encima de la app (WhatsApp, Guardar en Archivos…). En el ordenador se descarga sin cambiar de página.
+- **Ventanas sin "rebote"**: una ventana que se repinta (por ejemplo, cambiar Día/Semana/Mes/Temporada en Informes) ya no vuelve a subir desde abajo como si se cerrara y se abriera. La de Informes además conserva el scroll.
+
+### Por dentro
+
+- Datos: `S.sessions[equipo_fecha]._cancelled = {reason, note, at}`. Es una escritura por día cancelado y no hay colecciones nuevas. `_teamSessionEntries()` deja fuera los cancelados salvo que se pida `{includeCancelled:true}`.
+
+### Probado
+
+- `cancel_training.test.js` (nuevo, 21 aserciones): cancelar con y sin lista pasada, varios días según el horario, nada cuenta en los informes, aviso para familias, PDF, pantallas de Hoy, pase de lista e Historial, deshacer, solo lectura, la ventana de informes que no se vuelve a crear y el PDF guardado sin salir de la página.
+
 ## [Sin publicar] · kortline-v3 · Informes de asistencia unificados, puntuales aparte y permisos editar/ver (B-REPORT1 + B-ROLES3, dev.130, 2026-12-01)
 
 Mario: *"los puntuales cuentan igual que los del equipo real... gente con un 100% con 44 entrenamientos y gente con 1 al mismo nivel; quiero ver primero el equipo y los puntuales más abajo"*, *"cúrrate mucho los informes de asistencia en PDF y WhatsApp, temporada, mes, semanal y diario, porque ahora son distintos"* y *"si puede editar ya puede ver; las dos casillas a la vez crean conflicto"*.
