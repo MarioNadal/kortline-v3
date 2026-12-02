@@ -3,6 +3,38 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado según [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar] · kortline-v3 · Puntuales sin % y cancelar voluntarios/tecnificaciones (B-GUEST13 + B-CANCEL2, dev.132, 2026-12-02)
+
+Mario: *"los puntuales no deben de tener porcentaje de asistencia ya que sólo se cuenta cuando van y no los demás entrenamientos, siempre va a ser 100%"* y *"las tecnificaciones y entrenamientos voluntarios también pueden ser canceladas"*.
+
+### Cambiado
+
+- **Puntuales sin porcentaje**: en Estadísticas, WhatsApp, PDF y Excel ya no sale su %, sino **cuántos entrenos han venido** (y los opcionales, si los hay). Siguen en su bloque aparte, sin contar en la media ni en el riesgo FEB.
+
+### Añadido
+
+- **Cancelar voluntarios y tecnificaciones**, igual que un entreno oficial: 🚫 en su tarjeta de Hoy o "Cancelar…" al final de su pase de lista, con motivo, nota y "también los días siguientes" según su horario fijo.
+  - Una sesión opcional cancelada no suma en el contador de opcionales de nadie. La lista que hubiera no se borra y **↩️ Deshacer** la recupera.
+  - Se ve en Hoy, en el pase de lista, en Historial (bloque "🚫 Cancelados", marcada como tecnificación o voluntario) y en los informes. El **📤 Avisar** manda el aviso para las familias.
+  - El calendario .ics ya no incluye las sesiones opcionales canceladas.
+
+### Corregido (revisión completa de la app)
+
+- **Historial y tarjeta de Hoy contaban a los puntuales en el %**: un día 8/10 de la plantilla salía al 82% (con la puntual), mientras WhatsApp e informes decían 80%. Ahora todo dice lo mismo.
+- **Estadísticas por cuartos sin directo**: al cambiar de pestaña (Q1 → Q2) o añadir una prórroga sin pulsar "Guardar", **se perdía lo escrito**. Ahora se guarda al cambiar, y "Cerrar" con cambios pide un segundo toque para descartarlos.
+- **Directo en vertical**: la barra flotante del reloj tapaba el botón "Sub" de la última jugadora del banquillo, incluso bajando del todo.
+- El CI falló porque la copia `test/` no estaba regenerada.
+
+### Por dentro
+
+- Mismo campo `_cancelled` en la clave de la sesión opcional (`equipo_fecha_opt` / `_opt_tec`). Una escritura por día cancelado; no hay colecciones nuevas.
+
+### Probado
+
+- `cancel_optional_and_guest_pct.test.js` (nuevo, 23 aserciones).
+- Nueva prueba en Chromium `e2e/coach_day.e2e.js` (36 comprobaciones): un día de entrenador completo, desde pasar lista hasta los informes y un partido por cuartos, contra un cálculo independiente.
+- `e2e/live_game` y `e2e/live_landscape`: ahora pulsan "Iniciar" en el descanso entre cuartos (fallaban por eso, no por la app). Pasan en móvil y tablet.
+
 ## [Sin publicar] · kortline-v3 · Cancelar entrenos y PDF/Excel sin salir de la app (B-CANCEL1 + B-NORELOAD1, dev.131, 2026-12-01)
 
 Mario: *"poner opción de cancelar o suspender entrenamientos en casos diversos, por ejemplo no hay jugadores suficientes, o como esta semana que el polideportivo no estaba disponible por las elecciones"* y *"al sacarlas a PDF o WhatsApp no quiero que recargue todo el cacharro, que se sale por un momento; quiero una recarga limpia, en toda la aplicación"*.
