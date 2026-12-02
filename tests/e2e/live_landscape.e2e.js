@@ -112,6 +112,13 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 
   const ACTIONS = ["p2m", "p2m", "p3m", "p1m", "p2a", "p2a", "p3a", "p1a", "ro", "rd", "rd", "ast", "stl", "blk", "to", "foul", "foul", "ftech", "funsport"];
   let n = 0;
+  // Una ventana con retraso (fin de periodo, descanso, tiros libres) puede
+  // abrirse justo entre resolve() y el toque: se resuelve y se reintenta una
+  // vez antes de darlo por fallo.
+  if (!page.__retryClick) {
+    const orig = page.click.bind(page); page.__retryClick = true;
+    page.click = async (sel, o) => { try { return await orig(sel, o); } catch (e) { await resolve(); await page.evaluate(() => { const b = document.querySelector("#break-overlay [onclick*='break-overlay']"); if (b) b.click(); }); return orig(sel, o); } };
+  }
   const play = async (count) => {
     for (let i = 0; i < count; i++) {
       n++;
@@ -124,7 +131,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
       const ourTiles = async () => page.$$(`.ls-tile[onclick^="_lsSelect('our',"]:not(.team)`);
       const rivalTeam = async () => page.$(`.ls-tile.team[onclick="_lsSelect('rival','team')"]`);
       if (r < 0.70) { what = pick(ACTIONS); const pts = { p2m: 2, p3m: 3, p1m: 1 }[what] || 0;
-        const tiles = await ourTiles(); if (tiles.length && rnd() < 0.85) await pick(tiles).click({ timeout: 3000 }).catch(() => bad("no se puede tocar a la jugadora"));
+        const tiles = await ourTiles(); if (tiles.length && rnd() < 0.85) await pick(tiles).click({ timeout: 3000 }).catch(async () => { await resolve(); const t2 = await ourTiles(); if (t2.length) await pick(t2).click({ timeout: 3000 }).catch(() => bad("no se puede tocar a la jugadora")); });
         await tapAct(what, pts); }
       else if (r < 0.80) { const pts = pick([1, 2, 2, 3]); what = "rival+" + pts; const rt = await rivalTeam(); if (!rt) bad("no hay cuadrado de equipo rival"); else { await rt.click({ timeout: 3000 }).catch(async () => bad("no se puede tocar al rival -- tapado por: " + await page.evaluate(() => { const b = document.querySelector(".ls-tile.team"); const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e ? (e.closest("[id]")?.id || e.className) : "nada"; }))); await tapAct({ 1: "p1m", 2: "p2m", 3: "p3m" }[pts], pts); } }
       else if (r < 0.85) { what = "falta rival"; const rt = await rivalTeam(); if (rt) { await rt.click({ timeout: 3000 }).catch(() => {}); await tapAct("foul", 0); } }
@@ -142,6 +149,8 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     await page.evaluate(() => { const m = mById("t1", "m1"); m.live.clockSec = 1; save(); render(); });
     await page.click('[onclick="toggleClock()"] >> nth=0', { timeout: 3000 }).catch(() => bad("no se puede pulsar el reloj"));
     await page.waitForTimeout(2600);
+    // la ventana de fin de cuarto se abre ~2 s después de acabar el reloj
+    await page.waitForSelector("#m-end-period, #ot-prompt, #m-endmatch", { timeout: 4000 }).catch(() => {});
     await resolve();
     const now = await page.evaluate(() => mById("t1", "m1").live.q);
     if (now !== q + 1) bad(`al acabar el reloj del cuarto ${q} el partido sigue en el ${now}`);
