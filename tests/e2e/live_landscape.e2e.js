@@ -116,6 +116,8 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     for (let i = 0; i < count; i++) {
       n++;
       await resolve(); // ventanas que aparecen con retraso (p.ej. tiros libres del rival)
+      // el descanso entre cuartos puede abrirse justo después de resolve(): el entrenador pulsa "Iniciar"
+      await page.evaluate(() => { const b = document.querySelector("#break-overlay [onclick*='break-overlay']"); if (b) b.click(); });
       const r = rnd();
       let what;
       const tapAct = async (a, pts) => { await page.click(`.ls-act[onclick="_lsAct('${a}',${pts})"]`, { timeout: 3000 }).catch(async () => bad("no se puede pulsar la acción " + a + " -- tapado por: " + await page.evaluate((w) => { const b = document.querySelector(`.ls-act[onclick^="_lsAct('${w}'"]`); if (!b) return "no existe el botón"; const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e ? (e.closest("[id]")?.id || e.className || e.tagName) : "nada"; }, a))); };

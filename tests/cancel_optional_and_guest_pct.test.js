@@ -77,6 +77,28 @@ async function run() {
   win._cxlPick("players");
   win.confirmCancelTraining("t1", "2026-11-05", "voluntario");
   r.assert(S.sessions["t1_2026-11-05_opt"]._cancelled.reason === "players" && S.sessions["t1_2026-11-05_opt"]._time === "17:00", "voluntario cancelado, conserva su hora");
+
+  // ── B-GUEST14: Historial sin puntuales en el % (lunes 02: a sí, b no, g puntual) ──
+  S.screen = "hist"; S.histMonth = "2026-11"; win.render();
+  const hTxt = win.document.getElementById("root").textContent;
+  r.assert(/lun, 2 nov[\s\S]{0,200}50%/.test(hTxt) && !/67%/.test(hTxt), "Historial: el día 02 al 50% (1 de 2), sin contar a la puntual");
+  S.histMonth = null;
+
+  // ── B-MANUALSTATS5: cambiar de cuarto guarda lo escrito ──
+  S.matches = { t1: [{ id: "m1", date: "2026-11-07", rival: "Rival", location: "home", quarters: 4, matchMode: "quarters", q: [null, null, null, null, null, null, null, null], convocados: ["a", "b"] }] };
+  S.matchId = "m1";
+  win.openManualStatsModal(0);
+  const inp = win.document.querySelector('#m-manual-stats tr[data-ms-pid="a"] [data-k="p2m"]');
+  inp.value = "3"; inp.dispatchEvent(new win.Event("input"));
+  win._msGoQ(0, 1);
+  const q0 = (win.mById("t1", "m1").manualStats || {}).byQuarter?.[0] || {};
+  r.assert(q0.a && q0.a.p2m === 3 && !!win.document.getElementById("m-manual-stats"), "cambiar a Q2 sin pulsar Guardar no pierde lo escrito en Q1");
+  const inp2 = win.document.querySelector('#m-manual-stats tr[data-ms-pid="b"] [data-k="p3m"]');
+  inp2.value = "1"; inp2.dispatchEvent(new win.Event("input"));
+  win._msClose();
+  r.assert(!!win.document.getElementById("m-manual-stats"), "Cerrar con cambios: primer toque avisa, no cierra");
+  win._msClose();
+  r.assert(!win.document.getElementById("m-manual-stats") && !(win.mById("t1", "m1").manualStats.byQuarter[1] || {}).b, "segundo toque: cierra y descarta");
   return r.summary();
 }
 module.exports = { run };

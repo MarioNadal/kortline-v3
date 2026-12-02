@@ -18,13 +18,22 @@ Mario: *"los puntuales no deben de tener porcentaje de asistencia ya que sólo s
   - Se ve en Hoy, en el pase de lista, en Historial (bloque "🚫 Cancelados", marcada como tecnificación o voluntario) y en los informes. El **📤 Avisar** manda el aviso para las familias.
   - El calendario .ics ya no incluye las sesiones opcionales canceladas.
 
+### Corregido (revisión completa de la app)
+
+- **Historial y tarjeta de Hoy contaban a los puntuales en el %**: un día 8/10 de la plantilla salía al 82% (con la puntual), mientras WhatsApp e informes decían 80%. Ahora todo dice lo mismo.
+- **Estadísticas por cuartos sin directo**: al cambiar de pestaña (Q1 → Q2) o añadir una prórroga sin pulsar "Guardar", **se perdía lo escrito**. Ahora se guarda al cambiar, y "Cerrar" con cambios pide un segundo toque para descartarlos.
+- **Directo en vertical**: la barra flotante del reloj tapaba el botón "Sub" de la última jugadora del banquillo, incluso bajando del todo.
+- El CI falló porque la copia `test/` no estaba regenerada.
+
 ### Por dentro
 
 - Mismo campo `_cancelled` en la clave de la sesión opcional (`equipo_fecha_opt` / `_opt_tec`). Una escritura por día cancelado; no hay colecciones nuevas.
 
 ### Probado
 
-- `cancel_optional_and_guest_pct.test.js` (nuevo, 19 aserciones).
+- `cancel_optional_and_guest_pct.test.js` (nuevo, 23 aserciones).
+- Nueva prueba en Chromium `e2e/coach_day.e2e.js` (36 comprobaciones): un día de entrenador completo, desde pasar lista hasta los informes y un partido por cuartos, contra un cálculo independiente.
+- `e2e/live_game` y `e2e/live_landscape`: ahora pulsan "Iniciar" en el descanso entre cuartos (fallaban por eso, no por la app). Pasan en móvil y tablet.
 
 ## [Sin publicar] · kortline-v3 · Cancelar entrenos y PDF/Excel sin salir de la app (B-CANCEL1 + B-NORELOAD1, dev.131, 2026-12-01)
 

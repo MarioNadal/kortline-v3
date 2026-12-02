@@ -6291,12 +6291,12 @@ function hoy(){
     const players=pl(t.id).filter(p=>!p.matchOnly&&(!p.attOnly||_attOnlyActiveOn(p,today))); // B-GUEST7
     const marked=players.filter(p=>sess[p.id]).length;
     const done=players.length>0&&marked>0;
-    const effSt=players.map(p=>_effAttState(p,today,sess[p.id]));
+    const effSt=players.filter(p=>!_isPuntual(p)).map(p=>_effAttState(p,today,sess[p.id])); // B-GUEST14: el % de la tarjeta, sin puntuales
     const pr=effSt.filter(v=>v==="present").length;
     const ab=effSt.filter(v=>v==="absent").length;
     const la=effSt.filter(v=>v==="late").length;
     const ex=effSt.filter(v=>v==="excused").length;
-    const pct=pc(pr+la,players.length);
+    const pct=pc(pr+la,effSt.length);
     const coaches=(t.coaches||[]).filter(Boolean);
     // v3.0.0-dev.106 · B-VOLTECH3: esta tarjeta (sess=so(), la clave normal)
     // ya nunca puede ser una sesión voluntaria/tecnificación -- esas viven
@@ -6365,12 +6365,12 @@ function hoy(){
     const players=pl(t.id).filter(p=>!p.matchOnly&&(!p.attOnly||_attOnlyActiveOn(p,today,type)));
     const marked=players.filter(p=>sessO[p.id]).length;
     const done=players.length>0&&marked>0;
-    const effSt=players.map(p=>_effAttState(p,today,sessO[p.id]));
+    const effSt=players.filter(p=>!_isPuntual(p)).map(p=>_effAttState(p,today,sessO[p.id])); // B-GUEST14
     const pr=effSt.filter(v=>v==="present").length;
     const ab=effSt.filter(v=>v==="absent").length;
     const la=effSt.filter(v=>v==="late").length;
     const ex=effSt.filter(v=>v==="excused").length;
-    const pct=pc(pr+la,players.length);
+    const pct=pc(pr+la,effSt.length);
     const coaches=(t.coaches||[]).filter(Boolean);
     const optLabel=effType==="tecnificacion"?"🎯 TECNIFICACIÓN":"🙋 VOLUNTARIO";
     return`<div style="background:var(--s);border:1px solid ${done?"rgba(34,197,94,.3)":"rgba(168,85,247,.35)"};border-radius:14px;margin-bottom:12px;overflow:hidden">
@@ -7247,7 +7247,12 @@ function _histSeasonSelectorHtml(count,o){
 }
 function hist(){
   const t=S.teams.find(x=>x.id===S.teamId);
-  const players=pl(S.teamId);
+  // v3.0.0-dev.132 · B-GUEST14 (encontrado en la revisión): el % de cada día
+  // y la media del Historial contaban a los puntuales (un día 8/10 de la
+  // plantilla salía 82% con la puntual, y en WhatsApp/informes 80%). Como
+  // en el resto de la app, los puntuales no cuentan en el % del equipo.
+  const allPl=pl(S.teamId);
+  const players=allPl.filter(p=>!_isPuntual(p));
   const thr=S.cfg.riskThreshold||75;
   // v3.0.0-dev.100 · B-VOLTECH1: allEntries para el % medio/agregado del mes
   // (mStats) excluye entrenamientos opcionales (ver _teamSessionEntries) --
@@ -7352,7 +7357,7 @@ function hist(){
     <div style="font-size:11.5px;color:var(--tm);margin-bottom:8px;line-height:1.5">No cuentan para el % de asistencia oficial.</div>
     <div class="card">${optEntries.map((e,i)=>{
       // B-VOLTECH7: mismo criterio que el pase de lista (ver _optAttendedIn)
-      const activeP=players.filter(p=>!p.matchOnly&&(p.attOnly?_attOnlyActiveOn(p,e.date,e.optType):_isPlayerActiveOn(p,e.date,allEntries)));
+      const activeP=allPl.filter(p=>!p.matchOnly&&(p.attOnly?_attOnlyActiveOn(p,e.date,e.optType):_isPlayerActiveOn(p,e.date,allEntries)));
       let pr=0;activeP.forEach(p=>{if(_optAttendedIn(p,S.teamId,e,allEntries))pr++;});
       // Si todavía no se ha tocado nada en un día de horario fijo (ver
       // t.optSchedule), el registro aún no tiene _optType propio -- se usa
@@ -13201,10 +13206,11 @@ function openManualStatsModal(qi){
   document.getElementById("m-manual-stats")?.remove();
   const el=document.createElement("div");el.id="m-manual-stats";
   el.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);z-index:9999;display:flex;align-items:flex-end;justify-content:center;";
-  el.onclick=e=>{if(e.target===el)el.remove();};
+  el.onclick=e=>{if(e.target===el)_msClose();};
+  el._dirty=false;
   const totalQ=nQ+otCount;
-  const tabsHtml=Array.from({length:totalQ},(_,i)=>i).map(i=>`<button onclick="document.getElementById('m-manual-stats').remove();openManualStatsModal(${i})" style="flex:1;padding:8px 4px;border:none;border-radius:8px;font-weight:800;font-size:12.5px;cursor:pointer;background:${i===curQi?"linear-gradient(135deg,var(--orange),var(--orange2))":"var(--s2)"};color:${i===curQi?"white":"var(--td)"}">${qLbl(i)}</button>`).join("");
-  const addOtBtn=(!m.live&&otCount<4)?`<button onclick="_msAddOT();document.getElementById('m-manual-stats').remove();openManualStatsModal(${totalQ})" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08);color:#f59e0b;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">＋OT</button>`:"";
+  const tabsHtml=Array.from({length:totalQ},(_,i)=>i).map(i=>`<button onclick="_msGoQ(${curQi},${i})" style="flex:1;padding:8px 4px;border:none;border-radius:8px;font-weight:800;font-size:12.5px;cursor:pointer;background:${i===curQi?"linear-gradient(135deg,var(--orange),var(--orange2))":"var(--s2)"};color:${i===curQi?"white":"var(--td)"}">${qLbl(i)}</button>`).join("");
+  const addOtBtn=(!m.live&&otCount<4&&!_isReadOnlyTeam(S.teamId))?`<button onclick="_msGoQ(${curQi},${totalQ},true)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08);color:#f59e0b;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">＋OT</button>`:"";
   // v3.0.0-dev.102 · B-MANUALSTATS2: confirmado con Mario -- de Escuela a
   // Junior solo se anota en papel/Swish minutos, 2P/3P anotados (sin
   // intentos, sin % en esos dos) y tiros libres con %; el box score
@@ -13237,11 +13243,32 @@ function openManualStatsModal(qi){
     <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;margin-bottom:10px"><table style="border-collapse:collapse;width:100%"><thead>${headerRow}</thead><tbody>${bodyRows}</tbody></table></div>
     <div id="ms-check" style="font-size:11.5px;color:var(--tm);margin-bottom:12px"></div>
     <button class="btn-p" onclick="saveManualStatsQuarter(${curQi})">💾 Guardar ${qLbl(curQi)}</button>
-    <button class="btn-s" onclick="document.getElementById('m-manual-stats').remove()">Cerrar</button>
+    <button class="btn-s" id="ms-close" onclick="_msClose()">Cerrar</button>
   </div>`;
   document.body.appendChild(el);
   _msRefreshCheck(officialOur);
-  el.querySelectorAll(".ms-inp").forEach(inp=>inp.addEventListener("input",()=>{_msRefreshCheck(officialOur);if(!isSenior)_msRefreshFtPct();}));
+  el.querySelectorAll(".ms-inp").forEach(inp=>inp.addEventListener("input",()=>{el._dirty=true;_msRefreshCheck(officialOur);if(!isSenior)_msRefreshFtPct();}));
+}
+// v3.0.0-dev.132 · B-MANUALSTATS5 (encontrado en la revisión): cambiar de
+// pestaña de cuarto cerraba la ventana SIN guardar -- lo escrito en Q1 se
+// perdía al tocar Q2. Ahora se guarda antes de cambiar (o de añadir OT), y
+// "Cerrar" con cambios sin guardar pide un segundo toque para descartar.
+function _msGoQ(cur,next,addOT){
+  const el=document.getElementById("m-manual-stats");
+  if(el&&el._dirty)saveManualStatsQuarter(cur);
+  if(addOT)_msAddOT();
+  document.getElementById("m-manual-stats")?.remove();
+  openManualStatsModal(next);
+}
+function _msClose(){
+  const el=document.getElementById("m-manual-stats");if(!el)return;
+  if(el._dirty&&!el._closeArmed){
+    el._closeArmed=true;
+    const b=document.getElementById("ms-close");if(b)b.textContent="Cerrar sin guardar";
+    toast("⚠️ Hay cambios sin guardar · pulsa Guardar o otra vez Cerrar para descartarlos");
+    return;
+  }
+  el.remove();
 }
 // v3.0.0-dev.102 · B-MANUALSTATS2: %TL en vivo mientras se escribe, solo en
 // el formulario reducido (en el completo no se pide % de nada, igual que
@@ -15474,7 +15501,7 @@ function liveGame(){
     <button onclick="openTimeoutModal()" style="width:36px;height:36px;border-radius:9px;border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.1);color:#f59e0b;cursor:pointer;font-size:13px;font-weight:900">T.M</button>
   </div>
 </header>
-  <div class="content live-game-content" style="padding-bottom:82px">
+  <div class="content live-game-content" style="padding-bottom:150px"><!-- B-LIVEPAD1 (dev.132): sitio para la barra flotante del reloj (bottom:88px + ~56px); con 82px tapaba el "Sub" de la última del banquillo -->
   <div class="live-2col">
     <!-- MARCADOR (izq-arriba en landscape, arriba en portrait) ──────────── -->
     <div class="live-scoreboard-wrap">
