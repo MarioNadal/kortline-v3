@@ -74,7 +74,7 @@ async function run() {
   assert(weekly.includes("86%"), "informe de asistencia: la media respeta la fecha de alta (86%)");
   assert(!weekly.includes("89%") && !weekly.includes("88%"), "informe de asistencia: ni el número inflado ni el puntual en la media");
   const gPart = weekly.slice(weekly.indexOf("Puntuales"));
-  assert(weekly.indexOf("Puntuales") > 0 && gPart.includes("Chaval de Zaragoza") && gPart.includes("1/1"), "informe de asistencia: el puntual sale aparte con su propio total (1/1)");
+  assert(weekly.indexOf("Puntuales") > 0 && gPart.includes("Chaval de Zaragoza") && gPart.includes("1 entreno") && !gPart.includes("1/1"), "informe de asistencia: el puntual sale aparte con sus entrenos, sin % ni x/y (B-GUEST13)");
   assert(weekly.slice(0, weekly.indexOf("Puntuales")).includes("Fichaje Nuevo — 100% (1/1)"), "informe de asistencia: el fichaje cuenta solo desde su alta (1/1)");
 
   // Insignia de % en la convocatoria de eventos (openEventoConvModal /
