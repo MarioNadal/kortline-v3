@@ -6288,12 +6288,14 @@ function hoy(){
     const players=pl(t.id).filter(p=>!p.matchOnly&&(!p.attOnly||_attOnlyActiveOn(p,today))); // B-GUEST7
     const marked=players.filter(p=>sess[p.id]).length;
     const done=players.length>0&&marked>0;
-    const effSt=players.filter(p=>!_isPuntual(p)).map(p=>_effAttState(p,today,sess[p.id])); // B-GUEST14: el % de la tarjeta, sin puntuales
+    const effSt=players.map(p=>_effAttState(p,today,sess[p.id]));
+    // B-GUEST14: los contadores incluyen a los puntuales; el % no (igual que WhatsApp/informes)
+    const teamSt=players.filter(p=>!_isPuntual(p)).map(p=>_effAttState(p,today,sess[p.id]));
     const pr=effSt.filter(v=>v==="present").length;
     const ab=effSt.filter(v=>v==="absent").length;
     const la=effSt.filter(v=>v==="late").length;
     const ex=effSt.filter(v=>v==="excused").length;
-    const pct=pc(pr+la,effSt.length);
+    const pct=pc(teamSt.filter(v=>v==="present"||v==="late").length,teamSt.length);
     const coaches=(t.coaches||[]).filter(Boolean);
     // v3.0.0-dev.106 · B-VOLTECH3: esta tarjeta (sess=so(), la clave normal)
     // ya nunca puede ser una sesión voluntaria/tecnificación -- esas viven
@@ -6362,12 +6364,14 @@ function hoy(){
     const players=pl(t.id).filter(p=>!p.matchOnly&&(!p.attOnly||_attOnlyActiveOn(p,today,type)));
     const marked=players.filter(p=>sessO[p.id]).length;
     const done=players.length>0&&marked>0;
-    const effSt=players.filter(p=>!_isPuntual(p)).map(p=>_effAttState(p,today,sessO[p.id])); // B-GUEST14
+    const effSt=players.map(p=>_effAttState(p,today,sessO[p.id]));
+    // B-GUEST14: los contadores incluyen a los puntuales; el % no (igual que WhatsApp/informes)
+    const teamSt=players.filter(p=>!_isPuntual(p)).map(p=>_effAttState(p,today,sessO[p.id]));
     const pr=effSt.filter(v=>v==="present").length;
     const ab=effSt.filter(v=>v==="absent").length;
     const la=effSt.filter(v=>v==="late").length;
     const ex=effSt.filter(v=>v==="excused").length;
-    const pct=pc(pr+la,effSt.length);
+    const pct=pc(teamSt.filter(v=>v==="present"||v==="late").length,teamSt.length);
     const coaches=(t.coaches||[]).filter(Boolean);
     const optLabel=effType==="tecnificacion"?"🎯 TECNIFICACIÓN":"🙋 VOLUNTARIO";
     return`<div style="background:var(--s);border:1px solid ${done?"rgba(34,197,94,.3)":"rgba(168,85,247,.35)"};border-radius:14px;margin-bottom:12px;overflow:hidden">
