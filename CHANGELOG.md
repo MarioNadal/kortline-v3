@@ -3,6 +3,22 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado según [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar] · kortline-v3 · Racha sin justificadas y barra del riesgo FEB (B-STREAK1 + B-FEB2, dev.134, 2026-12-02)
+
+Mario: la racha de faltas está bien que cuente solo las no justificadas. En el riesgo FEB, el mínimo del 75% se mantiene aunque las faltas sean justificadas, *"pero me gustaría que el entrenador pueda ver cuánto ha asistido en verde, en gris lo justificado y en rojo lo no asistido, para que sepa por qué esa persona no llega"*.
+
+### Cambiado
+
+- **Racha de faltas**: una falta justificada **ya no corta la racha**, se salta. Antes, falta → justificada → falta daba una racha de 1; ahora da 2. Venir, aunque sea tarde, sí la corta. Pantalla, informes y Excel usan el mismo cálculo; el Excel antes no tenía en cuenta las lesiones.
+
+### Añadido
+
+- **Barra del % en Estadísticas** partida en colores: 🟢 vino (también tarde), ⚪ falta justificada y 🔴 falta sin justificar, con una raya en el mínimo (75%).
+  - Si alguien está por debajo, debajo de la barra sale el motivo: *"4 vino · 4 justificadas · 0 sin justificar · de 8 · mínimo 75%"*.
+  - El % del riesgo FEB **no cambia**: la justificada sigue contando como no venir.
+- Las alertas del informe interno (WhatsApp y PDF) también dicen cuántas faltas son justificadas y cuántas no.
+- La ayuda de "Riesgo FEB" explica los colores de la barra.
+
 ## [Sin publicar] · kortline-v3 · Pruebas a fondo: semana de entrenador, casos raros y varios partidos (dev.133, 2026-12-02)
 
 Mario: *"haz más pruebas de manera más exhaustiva del día a día del entrenador y haz también de cosas raras, tanto de la parte de asistencia como del marcador, pruebas con varios partidos, ya que cambiamos todo el sistema y ahora igual cosas que iban bien ya no"*.

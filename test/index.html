@@ -2590,7 +2590,7 @@ const CLUB_AUTH_EMAIL = "club-cbjaca@kortline.app";
 // pesar de decenas de cambios reales -- ahora vive en UNA sola constante que
 // hay que bumpear junto con CACHE_VERSION (sw.js) en cada release, para que
 // no se vuelvan a desincronizar.
-const APP_VERSION = "3.0.0-dev.133";
+const APP_VERSION = "3.0.0-dev.134";
 
 let _cloudEnabled = false;   // true solo si FIREBASE_CONFIG está rellenado
 let _fbReady = false;        // true tras resolver el estado de auth inicial
@@ -3682,6 +3682,11 @@ function showFebRiskInfo(){
         <div style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:3px;background:#7a9cc8;flex-shrink:0"></span><span style="color:var(--td)">Lesionado (asistencia congelada)</span></div>
       </div>
     </div>
+    <div style="background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--td);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Barra de cada jugador</div>
+      <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin-bottom:8px"><div style="width:65%;background:#22c55e"></div><div style="width:20%;background:#9ca3af"></div><div style="width:15%;background:#ef4444"></div></div>
+      <div style="font-size:12px;color:var(--td);line-height:1.6"><b style="color:#22c55e">Verde</b>: vino (también tarde) · <b style="color:#9ca3af">Gris</b>: falta justificada · <b style="color:#ef4444">Rojo</b>: falta sin justificar. La raya marca el ${thr}%. Las justificadas <b style="color:var(--tx)">también cuentan como no venir</b> para el ${thr}%, pero así se ve por qué alguien no llega.</div>
+    </div>
     <button class="btn-s" onclick="document.getElementById('m-feb-info').remove()">Entendido</button>
   </div>`;
   document.body.appendChild(el);
@@ -4351,6 +4356,37 @@ function isInjuredOn(p,date){
 // llegó a tocarle el estado en esa sesión concreta: contaba como presente en
 // Historial/Stats/PDF aunque el pase de lista lo mostrara ya lesionado. Usado
 // por _countAtt() y por Historial para que ambos den siempre el mismo número.
+// v3.0.0-dev.134 · B-STREAK1: racha de faltas SIN justificar, contando desde
+// el último entreno hacia atrás. Mario: la justificada ni suma ni corta la
+// racha (antes la ponía a cero: falta, justificada, falta = 1). Un único
+// cálculo para pantalla, informes y Excel (el Excel no miraba lesiones).
+// v3.0.0-dev.134 · B-FEB2: Mario -- el riesgo FEB sigue siendo el % de
+// siempre (la justificada cuenta como no venir, mínimo 75%), pero el
+// entrenador quiere ver POR QUÉ alguien no llega: barra partida en verde
+// (vino, tarde incluida), gris (justificada) y rojo (sin justificar), con
+// la marca del umbral. Si está por debajo, una línea lo dice con números.
+function _febBarHtml(p,thr,noData){
+  const tot=p.tot||0;
+  if(noData||!tot)return`<div style="height:6px;background:var(--s3);border-radius:3px;margin-bottom:10px"></div>`;
+  const att=(p.pr||0)+(p.la||0),ex=p.ex||0,ab=p.ab||0;
+  const w=n=>(n/tot*100).toFixed(2)+"%";
+  const seg=(n,col,tt)=>n?`<div title="${tt}" style="height:100%;width:${w(n)};background:${col}"></div>`:"";
+  const below=!p.isInj&&p.pct<thr;
+  const why=below?`<div class="feb-why" style="font-size:11px;color:var(--td);margin:-4px 0 10px;display:flex;gap:10px;flex-wrap:wrap">
+      <span><b style="color:#22c55e">${att}</b> vino</span>
+      <span><b style="color:#9ca3af">${ex}</b> justificada${ex===1?"":"s"}</span>
+      <span><b style="color:#ef4444">${ab}</b> sin justificar</span>
+      <span>de ${tot} · mínimo ${thr}%</span></div>`:"";
+  return`<div class="feb-bar" style="position:relative;height:8px;background:var(--s3);border-radius:4px;overflow:hidden;display:flex;margin-bottom:10px">${seg(att,"#22c55e","Vino: "+att)}${seg(ex,"#9ca3af","Justificadas: "+ex)}${seg(ab,"#ef4444","Sin justificar: "+ab)}<div title="Mínimo ${thr}%" style="position:absolute;top:0;bottom:0;left:${thr}%;width:2px;background:var(--tx);opacity:.7"></div></div>${why}`;
+}
+function _absStreak(p,entries){
+  let n=0;
+  for(let i=entries.length-1;i>=0;i--){
+    const v=_effAttState(p,entries[i].date,entries[i].data[p.id]);
+    if(v==="absent")n++;else if(v==="excused")continue;else break;
+  }
+  return n;
+}
 function _effAttState(p,date,v){
   if(v!==undefined)return v;
   return isInjuredOn(p,date)?"excused":"present";
@@ -5085,7 +5121,7 @@ function _attReportData(tid,kind,ref,opts){
     });
     let tot=mine.length,matchTot=0;
     if(kind!=="day"){const mc=_matchAttCount(p,tid,allOff,mRange);pr+=mc.pr;ab+=mc.ab;la+=mc.la;ex+=mc.ex;tot+=mc.tot;matchTot=mc.tot;}
-    let streak=0;for(let i=mine.length-1;i>=0;i--){if(_effAttState(p,mine[i].date,mine[i].data[p.id])==="absent")streak++;else break;}
+    const streak=_absStreak(p,mine);
     const optC=opt.filter(e=>_optAttendedIn(p,tid,e,all)).length;
     return{p,guest:_isPuntual(p),tot,trainTot:mine.length,matchTot,pr,ab,la,ex,att:pr+la,pct:tot?pc(pr+la,tot):null,streak,optC,
       isInj:isInjured(p),wasAtRisk:injuryWasAtRisk(p),injStart:injuryStart(p),avgScore:scN?(scSum/scN).toFixed(1):null,
@@ -5230,7 +5266,7 @@ function _attReportText(d,o){
     }
     if(internal&&(d.low.length||d.streaks.length||d.injured.length||d.incidents.length)){
       L.push(SEP);L.push(`⚠️ *A vigilar (uso interno)*`);
-      d.low.forEach(r=>L.push(`🔴 ${r.p.name} — ${r.pct!=null?r.pct+"%":"—"}${r.isInj?" (🚑 ya en riesgo al lesionarse)":` (por debajo del ${thr}%${d.kind==="season"?", riesgo FEB":""})`}`));
+      d.low.forEach(r=>L.push(`🔴 ${r.p.name} — ${r.pct!=null?r.pct+"%":"—"}${r.isInj?" (🚑 ya en riesgo al lesionarse)":` (por debajo del ${thr}%${d.kind==="season"?", riesgo FEB":""}) · ${r.ex} justificada${r.ex===1?"":"s"}, ${r.ab} sin justificar`}`));
       d.streaks.forEach(r=>L.push(`📉 ${r.p.name} — ${r.streak} faltas seguidas`));
       d.injured.forEach(r=>L.push(`🚑 ${r.p.name} — de baja por lesión${r.injStart?" desde "+fdCompact(r.injStart):""}`));
       d.incidents.forEach(x=>L.push(`❗ ${fdCompact(x.i.date)} ${x.p.name} — ${x.i.category||"incidencia"}${x.i.note?": "+x.i.note:""}`));
@@ -5418,7 +5454,7 @@ function _attReportPDF(d,o){
   // ── A vigilar (interno)
   if(internal&&!isDay){
     const al=[];
-    d.low.forEach(r=>al.push([r.isInj?"Riesgo (lesionada)":d.kind==="season"?"Riesgo FEB":`< ${thr}%`,r.p.name,r.isInj?`Ya estaba por debajo al lesionarse (${r.p.injury?.snapshotPct??"—"}%)`:`${r.pct}% (${r.att}/${r.tot})`]));
+    d.low.forEach(r=>al.push([r.isInj?"Riesgo (lesionada)":d.kind==="season"?"Riesgo FEB":`< ${thr}%`,r.p.name,r.isInj?`Ya estaba por debajo al lesionarse (${r.p.injury?.snapshotPct??"—"}%)`:`${r.pct}% (${r.att}/${r.tot}) · ${r.ex} just. · ${r.ab} sin just.`]));
     d.streaks.forEach(r=>al.push(["Racha",r.p.name,`${r.streak} faltas seguidas sin justificar`]));
     d.injured.forEach(r=>al.push(["Lesión",r.p.name,`De baja${r.injStart?" desde "+fdCompact(r.injStart):""}${injuryOriginLabel(r.p)?" · "+injuryOriginLabel(r.p):""}`]));
     if(al.length){section("A vigilar","Uso interno",BAD);table(["Aviso","Jugador","Detalle"],al,{headColor:BAD,leftHead:[0,1,2],columnStyles:{0:{cellWidth:32,fontStyle:"bold"},1:{cellWidth:52}}});}
@@ -5553,8 +5589,7 @@ function exportExcel(){
   // Pre-calcula stats por jugador respetando fecha de alta y lesión
   const pStats=players.map(p=>{
     const c=_countAttAll(p,seasonSess,S.teamId);
-    let streak=0;
-    for(const s of [...seasonSess].reverse()){const v=s.data[p.id]||"present";if(v==="absent")streak++;else break;}
+    const streak=_absStreak(p,seasonSess.filter(e=>_isPlayerActiveOn(p,e.date,seasonSess)));
     let scoreSum=0,scoreCnt=0;
     seasonSess.forEach(s=>{const sc=s.data[p.id+"_score"];if(sc){scoreSum+=sc;scoreCnt++;}});
     const isInj=isInjured(p);
@@ -7022,7 +7057,7 @@ function stats(){
         <div style="flex:1"><div style="font-weight:600;font-size:15px;display:flex;align-items:center;flex-wrap:wrap">${esc(p.name)}${p.isInj?`<span class="injury-badge" title="Lesionado">🚑</span>`:""}</div><div style="font-size:12px;color:var(--td)">${esc([p.position,noData?"sin sesiones":""].filter(Boolean).join(" · "))}</div></div>
         <div style="font-family:var(--font-d);font-weight:900;font-size:${noData?"22":"30"}px;color:${c};line-height:1">${noData?"—":p.pct+"<span style=\"font-size:13px\">%</span>"}</div>
       </div>
-      <div style="height:5px;background:var(--s3);border-radius:3px;overflow:hidden;margin-bottom:10px"><div style="height:100%;border-radius:3px;background:${c};width:${noData?0:p.pct}%;transition:width .4s"></div></div>
+      ${_febBarHtml(p,thr,noData)}
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:${p.isInj||p.streak>=2||p.avgScore?"8":"0"}px">
         ${[["✓",p.pr,"#22c55e","Pres"],["✗",p.ab,"#ef4444","Aus"],["⏱",p.la,"#f59e0b","Tard"],["◎",p.ex,"#6b7280","Just"]].map(([i,v,c2,l])=>`<div style="background:var(--s3);border-radius:6px;padding:6px 0;text-align:center"><div style="font-family:var(--font-d);color:${c2};font-weight:900;font-size:18px">${v}</div><div style="font-size:10px;color:var(--tm)">${l}</div></div>`).join("")}
       </div>
