@@ -2584,7 +2584,7 @@ const CLUB_AUTH_EMAIL = "club-cbjaca@kortline.app";
 // pesar de decenas de cambios reales -- ahora vive en UNA sola constante que
 // hay que bumpear junto con CACHE_VERSION (sw.js) en cada release, para que
 // no se vuelvan a desincronizar.
-const APP_VERSION = "3.0.0-dev.131";
+const APP_VERSION = "3.0.0-dev.132";
 
 let _cloudEnabled = false;   // true solo si FIREBASE_CONFIG está rellenado
 let _fbReady = false;        // true tras resolver el estado de auth inicial
@@ -3804,17 +3804,26 @@ function _teamSessionEntries(tid,opts){
 ═══════════════════════════════════════ */
 const CANCEL_REASONS=[["players","👥 Faltan jugadores"],["venue","🏟️ Pista no disponible"],["weather","🌧️ Tiempo o fuerza mayor"],["holiday","📅 Festivo o vacaciones"],["other","❔ Otro motivo"]];
 function _sessCancel(d){return d&&d._cancelled&&d._cancelled.reason?d._cancelled:null;}
+// v3.0.0-dev.132 · B-CANCEL2: Mario -- "las tecnificaciones y entrenamientos
+// voluntarios también pueden ser canceladas". Mismo mecanismo, en la clave
+// de la sesión opcional (skO). optType: false/null = entreno oficial.
+function _cxlType(optType){return optType?_optTypeOf(optType):null;}
+function _cxlKey(tid,date,optType){const ot=_cxlType(optType);return ot?skO(tid,date,ot):sk(tid,date);}
+function _cxlWhat(optType){const ot=_cxlType(optType);return ot==="tecnificacion"?"Tecnificación":ot?"Entreno voluntario":"Entreno";}
+function _cxlSched(t,optType){const ot=_cxlType(optType);return ot?(_optSched(t,ot)||{}):(t&&t.schedule)||{};}
 function _cancelReasonText(c,withEmoji){
   if(!c)return"";
   const f=CANCEL_REASONS.find(x=>x[0]===c.reason)||CANCEL_REASONS[CANCEL_REASONS.length-1];
   const lbl=withEmoji===false?f[1].replace(/^\S+\s/,""):f[1];
   return lbl+(c.note?" · "+c.note:"");
 }
-function openCancelTrainingModal(tid,date){
+function openCancelTrainingModal(tid,date,optType){
   tid=tid||S.teamId;date=date||S.date;
   if(!_requireEdit(tid))return;
   const t=S.teams.find(x=>x.id===tid);if(!t)return;
-  const cur=S.sessions[sk(tid,date)]||{};
+  const ot=_cxlType(optType),what=_cxlWhat(ot),otArg=ot?`'${ot}'`:"false";
+  const sched=_cxlSched(t,ot);
+  const cur=S.sessions[_cxlKey(tid,date,ot)]||{};
   const hasMarks=pl(tid).some(p=>cur[p.id]!==undefined);
   document.getElementById("m-cancel")?.remove();
   const el=document.createElement("div");el.id="m-cancel";
@@ -3822,14 +3831,14 @@ function openCancelTrainingModal(tid,date){
   el.onclick=e=>{if(e.target===el)el.remove();};
   el._reason="";
   el.innerHTML=`<div class="modal"><div class="mhandle"></div>
-    <div class="mtitle">🚫 Cancelar entreno</div>
-    <div class="msub">${esc(t.name)} · ${esc(cap(fd(date,false)))}<br/>No contará para nadie en la asistencia (ni en el riesgo FEB). Se puede deshacer.</div>
+    <div class="mtitle">🚫 Cancelar ${what.toLowerCase()}</div>
+    <div class="msub">${esc(t.name)} · ${esc(cap(fd(date,false)))}<br/>${ot?"No contará en el contador de opcionales de nadie.":"No contará para nadie en la asistencia (ni en el riesgo FEB)."} Se puede deshacer.</div>
     <div class="fg"><label class="fl">Motivo</label><div class="ptabs" id="cxl-reasons" style="margin-bottom:0">${CANCEL_REASONS.map(([id,l])=>`<button type="button" class="ptab" data-r="${id}" onclick="_cxlPick('${id}')">${l}</button>`).join("")}</div></div>
     <div class="fg"><label class="fl">Nota (opcional)</label><input class="fi" id="cxl-note" maxlength="80" placeholder="ej. pabellón cerrado por las elecciones"/></div>
     <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px"><input type="checkbox" id="cxl-multi" onchange="document.getElementById('cxl-until-wrap').style.display=this.checked?'':'none'"/> Cancelar también los días siguientes</label>
-    <div class="fg" id="cxl-until-wrap" style="display:none"><label class="fl">Hasta (incluido)</label><input type="date" class="fi" id="cxl-until" min="${date}" value="${_addDaysISO(date,6)}"/><div style="font-size:11px;color:var(--tm);margin-top:4px">Se cancelan los días con entreno en el horario del equipo${t.schedule&&Object.keys(t.schedule).length?" ("+Object.keys(t.schedule).sort().map(i=>DAYS[i]).join(", ")+")":""}.</div></div>
+    <div class="fg" id="cxl-until-wrap" style="display:none"><label class="fl">Hasta (incluido)</label><input type="date" class="fi" id="cxl-until" min="${date}" value="${_addDaysISO(date,6)}"/><div style="font-size:11px;color:var(--tm);margin-top:4px">Se cancelan los días con ${ot?what.toLowerCase():"entreno"} en el horario del equipo${Object.keys(sched).length?" ("+Object.keys(sched).sort().map(i=>DAYS[i]).join(", ")+")":""}.</div></div>
     ${hasMarks?`<div style="font-size:12px;color:#f59e0b;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:8px 10px;margin-bottom:10px">⚠️ Este día ya tiene lista pasada. No se borra, pero dejará de contar mientras esté cancelado.</div>`:""}
-    <button class="btn-p" style="background:linear-gradient(135deg,#ef4444,#b91c1c)" onclick="confirmCancelTraining('${tid}','${date}')">🚫 Cancelar entreno</button>
+    <button class="btn-p" style="background:linear-gradient(135deg,#ef4444,#b91c1c)" onclick="confirmCancelTraining('${tid}','${date}',${otArg})">🚫 Cancelar ${what.toLowerCase()}</button>
     <button class="btn-s" onclick="document.getElementById('m-cancel').remove()">Volver</button>
   </div>`;
   document.body.appendChild(el);
@@ -3840,15 +3849,17 @@ function _cxlPick(id){
 }
 // Días a cancelar: el elegido y, si se pide, los días de entreno del
 // horario fijo hasta `until` (máx. 62 días, por si se teclea mal el año).
-function _cancelDates(tid,date,until){
+function _cancelDates(tid,date,until,optType){
   const t=S.teams.find(x=>x.id===tid);const out=[date];
   if(!until||until<=date)return out;
+  const sched=_cxlSched(t,optType);
   for(let d=_addDaysISO(date,1),n=0;d<=until&&n<62;d=_addDaysISO(d,1),n++){
-    if(t&&t.schedule&&t.schedule.hasOwnProperty(_weekdayIdxForDate(d)))out.push(d);
+    if(Object.prototype.hasOwnProperty.call(sched,_weekdayIdxForDate(d)))out.push(d);
   }
   return out;
 }
-function confirmCancelTraining(tid,date){
+function confirmCancelTraining(tid,date,optType){
+  const ot=_cxlType(optType),what=_cxlWhat(ot);
   if(!_requireEdit(tid))return;
   const el=document.getElementById("m-cancel");
   const reason=el&&el._reason;
@@ -3857,31 +3868,32 @@ function confirmCancelTraining(tid,date){
   const until=document.getElementById("cxl-multi")?.checked?document.getElementById("cxl-until")?.value:null;
   // lo que hubiera sin guardar en el pase de lista se guarda antes (no se pierde)
   if(S._attDraft&&S._attDraft.teamId===tid){_attFlushDraft();S._attDraft=null;clearDirty();}
-  const dates=_cancelDates(tid,date,until);
+  const dates=_cancelDates(tid,date,until,ot);
   const at=new Date().toISOString();
-  dates.forEach(d=>{const k=sk(tid,d);S.sessions[k]={...(S.sessions[k]||{}),_cancelled:{reason,note,at}};});
+  dates.forEach(d=>{const k=_cxlKey(tid,d,ot);S.sessions[k]={...(S.sessions[k]||{}),...(ot?{_optType:ot}:{}),_cancelled:{reason,note,at}};});
   save();el?.remove();render();
-  toast(dates.length>1?`🚫 ${dates.length} entrenos cancelados`:"🚫 Entreno cancelado");
+  toast(dates.length>1?`🚫 ${dates.length} cancelados`:`🚫 ${what} cancelado`);
 }
-function undoCancelTraining(tid,date){
+function undoCancelTraining(tid,date,optType){
   tid=tid||S.teamId;date=date||S.date;
   if(!_requireEdit(tid))return;
-  const k=sk(tid,date);const cur=S.sessions[k];if(!cur||!cur._cancelled)return;
+  const k=_cxlKey(tid,date,optType);const cur=S.sessions[k];if(!cur||!cur._cancelled)return;
   const sess={...cur};delete sess._cancelled;
   if(Object.keys(sess).length)S.sessions[k]=sess;else delete S.sessions[k];
-  save();render();toast("↩️ Entreno recuperado");
+  save();render();toast(`↩️ ${_cxlWhat(optType)} recuperado`);
 }
 // Tarjeta "cancelado" (Hoy y pase de lista).
 function _cancelCardHtml(tid,date,c,opts){
   opts=opts||{};const ro=_isReadOnlyTeam(tid);
+  const ot=_cxlType(opts.optType),otArg=ot?`'${ot}'`:"false",what=_cxlWhat(ot);
   return`<div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.3);border-radius:12px;padding:14px;margin-bottom:12px">
-    <div style="font-weight:900;font-size:16px;color:#ef4444;margin-bottom:4px">🚫 Entreno cancelado</div>
+    <div style="font-weight:900;font-size:16px;color:#ef4444;margin-bottom:4px">🚫 ${what} cancelado</div>
     <div style="font-size:14px;color:var(--tx)">${esc(_cancelReasonText(c))}</div>
-    <div style="font-size:11px;color:var(--tm);margin-top:4px">No cuenta en la asistencia de nadie.</div>
+    <div style="font-size:11px;color:var(--tm);margin-top:4px">${ot?"No cuenta en los opcionales de nadie.":"No cuenta en la asistencia de nadie."}</div>
     <div style="display:flex;gap:8px;margin-top:10px">
-      ${opts.open?`<button onclick="navTo('att',{teamId:'${tid}',date:'${date}',attOpt:false})" style="flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--td);font-weight:700;cursor:pointer">Ver</button>`:""}
-      ${!ro&&!opts.open?`<button onclick="undoCancelTraining('${tid}','${date}')" style="flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--td);font-weight:700;cursor:pointer">↩️ Deshacer: sí hay entreno</button>`:""}
-      <button onclick="S.teamId='${tid}';navTo('share',{date:'${date}',attOpt:false})" style="flex:1;padding:10px;border-radius:9px;border:none;background:linear-gradient(135deg,#25d366,#128c7e);color:white;font-weight:800;cursor:pointer">📤 Avisar</button>
+      ${opts.open?`<button onclick="navTo('att',{teamId:'${tid}',date:'${date}',attOpt:${otArg}})" style="flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--td);font-weight:700;cursor:pointer">Ver</button>`:""}
+      ${!ro&&!opts.open?`<button onclick="undoCancelTraining('${tid}','${date}',${otArg})" style="flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--td);font-weight:700;cursor:pointer">↩️ Deshacer: sí hay entreno</button>`:""}
+      <button onclick="S.teamId='${tid}';navTo('share',{date:'${date}',attOpt:${otArg}})" style="flex:1;padding:10px;border-radius:9px;border:none;background:linear-gradient(135deg,#25d366,#128c7e);color:white;font-weight:800;cursor:pointer">📤 Avisar</button>
     </div>
   </div>`;
 }
@@ -4934,7 +4946,7 @@ function _calendarItems(tid,weeks){
     if(t.schedule&&Object.prototype.hasOwnProperty.call(t.schedule,wi)&&!_sessCancel(S.sessions[sk(tid,d)]))add({uid:`kl-${tid}-tr-${d}`,date:d,time:t.schedule[wi]||"",mins:90,title:`🏋️ Entreno · ${t.name}`}); // B-CANCEL1: sin los cancelados
     OPT_TYPES.forEach(type=>{
       const fixed=_optSchedHas(t,type,wi);const sess=S.sessions[skO(tid,d,type)];
-      if(fixed||sess)add({uid:`kl-${tid}-${type}-${d}`,date:d,time:(_optSched(t,type)||{})[wi]||(sess&&sess._time)||"",mins:90,title:`${type==="tecnificacion"?"🎯 Tecnificación":"🙋 Voluntario"} · ${t.name}`});
+      if((fixed||sess)&&!_sessCancel(sess))add({uid:`kl-${tid}-${type}-${d}`,date:d,time:(_optSched(t,type)||{})[wi]||(sess&&sess._time)||"",mins:90,title:`${type==="tecnificacion"?"🎯 Tecnificación":"🙋 Voluntario"} · ${t.name}`});
     });
   }
   mlist(tid).filter(m=>m.date&&m.date>=from&&m.date<=to).forEach(m=>add({uid:`kl-${tid}-m-${m.id}`,date:m.date,time:m.time||"",mins:120,title:`🏀 ${t.name} vs ${m.rival||"Rival"}`,loc:m.venue||(m.location==="away"?"Fuera":m.location==="neutral"?"Neutral":"En casa")}));
@@ -5109,8 +5121,9 @@ function _attReportData(tid,kind,ref,opts){
   incidents.sort((a,b)=>(a.i.date||"").localeCompare(b.i.date||""));
   const mvps=mvpHistory(t).filter(v=>inR(v.date)).map(v=>({v,p:pl(tid).find(x=>x.id===v.playerId)})).filter(x=>x.p);
   // B-CANCEL1: entrenos cancelados del periodo (aparte, no cuentan)
-  const cancelled=_teamSessionEntries(tid,{includeCancelled:true}).filter(e=>inR(e.date)&&_sessCancel(e.data)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>({date:e.date,c:_sessCancel(e.data)}));
-  const dayCancel=kind==="day"&&!isOpt?_sessCancel(sess[0].data):null;
+  // B-CANCEL2: incluye voluntarios/tecnificaciones cancelados (con su tipo)
+  const cancelled=_teamSessionEntries(tid,{includeCancelled:true,includeOptional:true}).filter(e=>inR(e.date)&&_sessCancel(e.data)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>({date:e.date,c:_sessCancel(e.data),optType:e.isOpt?e.optType:null}));
+  const dayCancel=kind==="day"?_sessCancel(sess[0].data):null;
   return{t,tid,kind,ref,R,ym:R.ym,thr,isOpt,sess,opt,cancelled,dayCancel,team,teamActive,guests,rows:[...team,...guests],avg,low,streaks,best,injured,
     perSess,months,matches,topScorers,injuries,incidents,mvps,coaches:(t.coaches||[]).filter(Boolean)};
 }
@@ -5133,7 +5146,7 @@ function _attReportText(d,o){
   coaches.forEach(c=>L.push(`👟 ${c}`));
   L.push(SEP);
   if(d.dayCancel){
-    L.push(`🚫 *Entrenamiento cancelado*`);
+    L.push(`🚫 *${d.isOpt?_cxlWhat(d.isOpt):"Entrenamiento"} cancelado*`);
     L.push(`Motivo: ${_cancelReasonText(d.dayCancel)}`);
     L.push("");L.push(`_${realClub||t.name}_`);
     return L.join("\n");
@@ -5184,7 +5197,7 @@ function _attReportText(d,o){
     d.teamActive.forEach(r=>L.push(`${r.isInj&&internal?"🚑":_attDot(r.pct,thr)} ${num(r.p)}${r.p.name} — ${r.pct!=null?r.pct+"%":"—"} (${r.att}/${r.tot})${r.optC?` · +${r.optC} opc.`:""}`));
     if(d.guests.length){
       L.push(SEP);L.push(`🔄 *Puntuales (${d.guests.length})* · aparte, no cuentan en la media`);
-      d.guests.forEach(r=>{const parts=[];if(r.tot)parts.push(`${r.att}/${r.tot} entreno${r.tot===1?"":"s"}`);if(r.optC)parts.push(`${r.optC} opcional${r.optC===1?"":"es"}`);L.push(`• ${num(r.p)}${r.p.name} — ${parts.join(" · ")}`);});
+      d.guests.forEach(r=>{const parts=[];if(r.att)parts.push(`${r.att} entreno${r.att===1?"":"s"}`);if(r.optC)parts.push(`${r.optC} opcional${r.optC===1?"":"es"}`);L.push(`• ${num(r.p)}${r.p.name} — ${parts.join(" · ")}`);});
     }
     if(d.kind==="season"&&d.months.length){
       L.push(SEP);L.push(`📅 *Mes a mes*`);
@@ -5199,7 +5212,7 @@ function _attReportText(d,o){
     }
     if(d.cancelled.length){
       L.push(SEP);L.push(`🚫 *Entrenos cancelados (${d.cancelled.length})*`);
-      d.cancelled.forEach(x=>L.push(`• ${cap(fd(x.date,true))} — ${_cancelReasonText(x.c)}`));
+      d.cancelled.forEach(x=>L.push(`• ${cap(fd(x.date,true))}${x.optType?(x.optType==="tecnificacion"?" (tecnificación)":" (voluntario)"):""} — ${_cancelReasonText(x.c)}`));
     }
     if(d.matches.length){
       L.push(SEP);L.push(`🏀 *Partidos (${d.matches.length})* · ${w}V ${l}D`);
@@ -5258,7 +5271,7 @@ function _attReportPDF(d,o){
   let y=46;
   if(d.dayCancel){
     doc.setFillColor(254,242,242);doc.setDrawColor(...BAD);doc.setLineWidth(0.4);doc.roundedRect(M,y,CW,34,3,3,"FD");
-    doc.setFont("helvetica","bold");doc.setFontSize(18);doc.setTextColor(...BAD);doc.text("Entrenamiento cancelado",W/2,y+13,{align:"center"});
+    doc.setFont("helvetica","bold");doc.setFontSize(18);doc.setTextColor(...BAD);doc.text(`${d.isOpt?_cxlWhat(d.isOpt):"Entrenamiento"} cancelado`,W/2,y+13,{align:"center"});
     doc.setFont("helvetica","normal");doc.setFontSize(11);doc.setTextColor(...INK);
     doc.text(doc.splitTextToSize("Motivo: "+_cancelReasonText(d.dayCancel,false),CW-16),W/2,y+22,{align:"center"});
     doc.setFontSize(8);doc.setTextColor(...MUTED);doc.text("No cuenta en la asistencia de nadie.",W/2,y+30,{align:"center"});
@@ -5353,10 +5366,16 @@ function _attReportPDF(d,o){
   section(isDay?"Plantilla":"Asistencia de la plantilla",isDay?"":`Ordenado por %. La raya marca el ${thr}%.`);
   if(!T.length&&!isDay){doc.setFontSize(9);doc.setTextColor(...MUTED);doc.text("Sin entrenamientos en este periodo.",M,y+4);y+=10;}
   else if(isDay)dayTable(T);else periodTable(d.teamActive);
+  // B-GUEST13: los puntuales solo cuentan los días que vienen -> sin %.
+  const guestTable=rows=>{
+    const head=["#","Jugador","Entrenos"];if(showOpt)head.push("Opc.");
+    table(head,rows.map(r=>{const row=[numTxt(r.p),r.p.name+(r.p.guestNote?` (${r.p.guestNote})`:""),r.att||"—"];if(showOpt)row.push(r.optC||"—");return row;}),
+      {headColor:PURPLE,leftHead:[1],columnStyles:{0:C({cellWidth:9}),1:{fontStyle:"bold"},2:C({cellWidth:22}),3:C({cellWidth:16})}});
+  };
   // ── Puntuales (aparte)
   if(d.guests.length){
     section(`Puntuales (${d.guests.length})`,"Aparte: no cuentan en la media del equipo ni en el riesgo FEB",PURPLE);
-    if(isDay)dayTable(d.guests,PURPLE);else periodTable(d.guests,PURPLE);
+    if(isDay)dayTable(d.guests,PURPLE);else guestTable(d.guests); // B-GUEST13: sin %
   }
   // ── Día a día / mes a mes
   if(!isDay&&d.kind!=="season"&&d.perSess.length){
@@ -5374,7 +5393,7 @@ function _attReportPDF(d,o){
   // ── Entrenos cancelados
   if(d.cancelled.length){
     section(`Entrenos cancelados (${d.cancelled.length})`,"No cuentan en la asistencia",BAD);
-    table(["Fecha","Motivo","Nota"],d.cancelled.map(x=>{const f=_cancelReasonText({reason:x.c.reason},false);return[cap(fd(x.date,true)),f,x.c.note||""];}),
+    table(["Fecha","Motivo","Nota"],d.cancelled.map(x=>{const f=_cancelReasonText({reason:x.c.reason},false);return[cap(fd(x.date,true))+(x.optType?` (${x.optType==="tecnificacion"?"tecnificación":"voluntario"})`:""),f,x.c.note||""];}),
       {headColor:BAD,leftHead:[0,1,2],columnStyles:{0:{cellWidth:34,fontStyle:"bold"},1:{cellWidth:56}}});
   }
   // ── Partidos
@@ -5547,7 +5566,7 @@ function exportExcel(){
     const iS=injuryStart(p)||"";
     const iO=x.isInj?injuryOriginLabel(p):"";
     const iN=x.isInj&&p.injury?p.injury.notes||"":"";
-    pRows.push([p.number!=null?p.number:"",p.name,p.position||"",x.pr,x.ab,x.la,x.ex,x.tot,x.pct,_isPuntual(p)?"— (puntual)":feb,iS,iO,iN,x.avgScore,_isPuntual(p)?"Puntual":"Plantilla"]);
+    pRows.push([p.number!=null?p.number:"",p.name,p.position||"",x.pr,x.ab,x.la,x.ex,x.tot,_isPuntual(p)?"":x.pct,_isPuntual(p)?"— (puntual)":feb,iS,iO,iN,x.avgScore,_isPuntual(p)?"Puntual":"Plantilla"]);
   });
   const ws1=XLSX.utils.aoa_to_sheet(pRows);
   ws1["!cols"]=[{wch:8},{wch:26},{wch:13},{wch:11},{wch:11},{wch:8},{wch:13},{wch:10},{wch:16},{wch:18},{wch:14},{wch:22},{wch:28},{wch:16},{wch:11}];
@@ -6327,6 +6346,15 @@ function hoy(){
     const sessO=soO(t.id,today,type);
     const time=fixedTime||sessO._time||"";
     const effType=type;
+    const _cxlO=_sessCancel(sessO); // B-CANCEL2
+    if(_cxlO)return`<div style="background:var(--s);border:1px solid rgba(239,68,68,.3);border-radius:14px;margin-bottom:12px;overflow:hidden">
+      <div style="height:4px;background:#a855f7"></div>
+      <div style="padding:14px 14px 2px">
+        <div style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#a855f7;margin-bottom:3px">${type==="tecnificacion"?"🎯 TECNIFICACIÓN":"🙋 VOLUNTARIO"}</div>
+        <div style="font-weight:900;font-size:18px;margin-bottom:8px">${esc(t.name)}${time?`<span style="font-size:12px;color:var(--td);font-weight:400"> · <s>🕐 ${esc(time)}h</s></span>`:""}</div>
+        ${_cancelCardHtml(t.id,today,_cxlO,{open:true,optType:type})}
+      </div>
+    </div>`;
     // v3.0.0-dev.127 · B-GUEST11: antes pasaba `true` en vez del tipo -- se
     // buscaba a los puntuales con la marca de VOLUNTARIO también en la
     // tarjeta de TECNIFICACIÓN: no contaba a los puntuales que sí vinieron
@@ -6365,6 +6393,7 @@ function hoy(){
         <div style="display:flex;gap:8px">
           <button onclick="navTo('att',{teamId:'${t.id}',date:'${today}',attOpt:'${type}'})" style="flex:1;padding:11px;border-radius:9px;border:none;font-weight:800;font-size:14px;cursor:pointer;background:${(done||_isReadOnlyTeam(t.id))?"var(--s2)":"linear-gradient(135deg,#a855f7,#7e22ce)"};color:${(done||_isReadOnlyTeam(t.id))?"var(--td)":"white"}">${_isReadOnlyTeam(t.id)?"👁 Ver asistencia":done?"✏️ Editar lista":"📋 Pasar lista"}</button>
           ${done?`<button onclick="S.teamId='${t.id}';navTo('share',{date:'${today}',attOpt:'${type}'})" style="width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:20px">📤</button>`:""}
+          ${!done&&!_isReadOnlyTeam(t.id)?`<button onclick="openCancelTrainingModal('${t.id}','${today}','${type}')" title="Cancelar" aria-label="Cancelar ${type==="tecnificacion"?"tecnificación":"entreno voluntario"}" style="width:46px;height:46px;border-radius:9px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);cursor:pointer;font-size:18px">🚫</button>`:""}
         </div>
       </div>
     </div>`;
@@ -6395,7 +6424,7 @@ function hoy(){
   optPairsToday.forEach((pr,i)=>{
     const sessO=soO(pr.t.id,today,pr.type);
     _tl.push({time:((_optSched(pr.t,pr.type)||{})[ti])||sessO._time||"",kind:pr.type,html:optCardsArr[i],
-      pending:pl(pr.t.id).filter(p=>sessO[p.id]).length===0,name:pr.t.name,tid:pr.t.id,attOpt:pr.type});
+      pending:pl(pr.t.id).filter(p=>sessO[p.id]).length===0&&!_sessCancel(sessO),name:pr.t.name,tid:pr.t.id,attOpt:pr.type});
   });
   const _kindOrd={match:0,training:1,voluntario:2,tecnificacion:3};
   const timeline=_tl.filter(x=>x.html).sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99")||_kindOrd[a.kind]-_kindOrd[b.kind]);
@@ -6821,8 +6850,9 @@ function att(){
   })():"";
   // v3.0.0-dev.131 · B-CANCEL1: día cancelado -> en vez de la lista, el aviso
   // (con deshacer y "avisar a las familias"). La lista guardada no se toca.
-  const _attCxl=!S.attOpt?_sessCancel(sess):null;
-  const _attBody=_attCxl?`${_cancelCardHtml(S.teamId,S.date,_attCxl)}`:null;
+  // B-CANCEL2: también voluntarios y tecnificaciones.
+  const _attCxl=_sessCancel(sess);
+  const _attBody=_attCxl?`${_cancelCardHtml(S.teamId,S.date,_attCxl,{optType:S.attOpt})}`:null;
   return`<header class="header"><div class="hrow">
     <button class="bbtn" onclick="navBack()">←</button>
     <div style="flex:1"><div style="font-family:var(--font-d);font-weight:900;font-size:18px">Pase de Lista</div><div style="font-size:11px;color:var(--orange)">${esc(t?.name||"")}</div></div>
@@ -6856,7 +6886,7 @@ function att(){
       }
       <button onclick="saveAttAndShare()" title="Compartir por WhatsApp" style="width:50px;height:50px;border-radius:8px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:22px;flex-shrink:0">📤</button>
     </div>
-    ${!S.attOpt&&!_isReadOnlyTeam(S.teamId)?`<button onclick="openCancelTrainingModal(S.teamId,S.date)" style="width:100%;margin-top:14px;padding:11px;border-radius:9px;border:1px dashed rgba(239,68,68,.4);background:transparent;color:#ef4444;font-weight:700;font-size:13px;cursor:pointer">🚫 Cancelar este entreno (no hay entreno)</button>`:""}
+    ${!_isReadOnlyTeam(S.teamId)?`<button onclick="openCancelTrainingModal(S.teamId,S.date,S.attOpt)" style="width:100%;margin-top:14px;padding:11px;border-radius:9px;border:1px dashed rgba(239,68,68,.4);background:transparent;color:#ef4444;font-weight:700;font-size:13px;cursor:pointer">🚫 Cancelar ${S.attOpt?(_optTypeOf(S.attOpt)==="tecnificacion"?"esta tecnificación":"este entreno voluntario"):"este entreno"} (no se hace)</button>`:""}
   </div>
   ${navBar()}`}`;
 }
@@ -6990,14 +7020,16 @@ function stats(){
   };
   const tableRows=fil.map(_cardHtml).join("")+(fil.length===0?`<div style="text-align:center;padding:20px;color:var(--tm);font-size:14px">Sin jugadores en esta categoría</div>`:"");
   // Puntuales: tarjeta compacta, en su bloque aparte (solo en "Todos").
+  // v3.0.0-dev.132 · B-GUEST13: Mario -- "los puntuales no deben tener
+  // porcentaje: solo se cuentan los días que van, siempre sería 100%".
+  // Se enseña cuántos entrenos (y opcionales) han venido, sin %.
   const guestRows=gst.map(p=>{
-    const noData=p.tot===0;
-    const c=noData?"#8b5cf6":p.pct>=90?"#22c55e":p.pct>=thr?"#f59e0b":"#ef4444";
-    const parts=[];if(p.tot)parts.push(`${p.pr+p.la} de ${p.tot} entreno${p.tot===1?"":"s"}`);if(p.optC)parts.push(`${p.optC} opcional${p.optC===1?"":"es"}`);
+    const n=p.pr+p.la;
+    const parts=[];if(p.optC)parts.push(`+${p.optC} opcional${p.optC===1?"":"es"}`);
     return`<div style="background:var(--s2);border:1px dashed rgba(139,92,246,.45);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px">
       <div class="pnum" style="background:rgba(139,92,246,.25);color:#c4b5fd;width:30px;height:30px;border-radius:8px;font-size:13px">${p.number!=null?esc(String(p.number)):"?"}</div>
       <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${esc(p.name)}</div><div style="font-size:11px;color:var(--td)">${esc([p.guestNote,parts.join(" · ")].filter(Boolean).join(" · "))}</div></div>
-      <div style="font-family:var(--font-d);font-weight:900;font-size:20px;color:${c}">${noData?"—":p.pct+"<span style=\"font-size:11px\">%</span>"}</div>
+      <div style="text-align:center;line-height:1"><div style="font-family:var(--font-d);font-weight:900;font-size:20px;color:#8b5cf6">${n}</div><div style="font-size:10px;color:var(--tm)">entreno${n===1?"":"s"}</div></div>
     </div>`;
   }).join("");
   const guestSection=gst.length&&f==="all"?`<div style="margin:18px 0 8px;display:flex;align-items:center;gap:8px"><span style="background:rgba(139,92,246,.18);color:#8b5cf6;border:1px solid rgba(139,92,246,.35);border-radius:6px;font-size:11px;font-weight:800;padding:2px 8px;white-space:nowrap">🔄 PUNTUALES (${gst.length})</span><span style="font-size:11px;color:var(--tm)">Aparte: no cuentan en la media ni en el riesgo FEB</span></div><div class="stats-cards-grid">${guestRows}</div>`:"";
@@ -7227,9 +7259,9 @@ function hist(){
   const seasonEntries=allEntries.filter(e=>_inDateRange(e.date,_hr));
   const optEntries=_teamSessionEntries(S.teamId,{includeOptional:true}).filter(e=>e.isOpt&&_inDateRange(e.date,_hr)).sort((a,b)=>b.date.localeCompare(a.date));
   // B-CANCEL1: entrenos cancelados, en su bloque aparte (no cuentan)
-  const cxlEntries=_teamSessionEntries(S.teamId,{includeCancelled:true}).filter(e=>!e.isOpt&&_sessCancel(e.data)&&_inDateRange(e.date,_hr)&&(!S.histMonth||e.date.startsWith(S.histMonth))).sort((a,b)=>b.date.localeCompare(a.date));
+  const cxlEntries=_teamSessionEntries(S.teamId,{includeCancelled:true,includeOptional:true}).filter(e=>_sessCancel(e.data)&&_inDateRange(e.date,_hr)&&(!S.histMonth||e.date.startsWith(S.histMonth))).sort((a,b)=>b.date.localeCompare(a.date));
   const cxlRowsHtml=cxlEntries.length?`<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><div style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#ef4444;white-space:nowrap">🚫 Cancelados (${cxlEntries.length})</div><div style="flex:1;height:1px;background:var(--border)"></div></div>
-    <div class="card">${cxlEntries.map((e,i)=>`<div class="he hist-cxl" style="${i===cxlEntries.length-1?"border-bottom:none":""}"><div style="display:flex;align-items:center;gap:8px"><div onclick="S.attOpt=false;S.date='${e.date}';navTo('att')" style="flex:1;cursor:pointer"><div style="font-family:var(--font-d);font-weight:700;font-size:16px;text-decoration:line-through;color:var(--td)">${fd(e.date,true)}</div><div style="font-size:12px;color:#ef4444;margin-top:2px">${esc(_cancelReasonText(_sessCancel(e.data)))}</div></div><button onclick="navTo('share',{date:'${e.date}',attOpt:false})" style="background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);border-radius:7px;padding:6px 9px;cursor:pointer;font-size:16px">📤</button></div></div>`).join("")}</div>`:"";
+    <div class="card">${cxlEntries.map((e,i)=>`<div class="he hist-cxl" style="${i===cxlEntries.length-1?"border-bottom:none":""}"><div style="display:flex;align-items:center;gap:8px"><div onclick="S.attOpt=${e.isOpt?`'${e.optType}'`:"false"};S.date='${e.date}';navTo('att')" style="flex:1;cursor:pointer"><div style="font-family:var(--font-d);font-weight:700;font-size:16px;text-decoration:line-through;color:var(--td)">${fd(e.date,true)}</div><div style="font-size:12px;color:#ef4444;margin-top:2px">${e.isOpt?(e.optType==="tecnificacion"?"🎯 Tecnificación · ":"🙋 Voluntario · "):""}${esc(_cancelReasonText(_sessCancel(e.data)))}</div></div><button onclick="navTo('share',{date:'${e.date}',attOpt:${e.isOpt?`'${e.optType}'`:"false"}})" style="background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);border-radius:7px;padding:6px 9px;cursor:pointer;font-size:16px">📤</button></div></div>`).join("")}</div>`:"";
   const months=[...new Set(seasonEntries.map(e=>e.date.slice(0,7)))].sort().reverse();
   if(S.histMonth&&!months.includes(S.histMonth))S.histMonth=null;
   const entries=S.histMonth?seasonEntries.filter(e=>e.date.startsWith(S.histMonth)):seasonEntries;
