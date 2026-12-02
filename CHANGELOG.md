@@ -3,6 +3,33 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado según [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar] · kortline-v3 · Pruebas a fondo: semana de entrenador, casos raros y varios partidos (dev.133, 2026-12-02)
+
+Mario: *"haz más pruebas de manera más exhaustiva del día a día del entrenador y haz también de cosas raras, tanto de la parte de asistencia como del marcador, pruebas con varios partidos, ya que cambiamos todo el sistema y ahora igual cosas que iban bien ya no"*.
+
+### Corregido
+
+- **Prórroga en un partido por cuartos (sin directo)**: al pulsar "+ Prórroga" la app creaba por dentro un directo vacío. Desde ese momento el partido **quedaba bloqueado como si estuviera en directo**: no se podían meter estadísticas a mano y el resultado de la prórroga no se veía bien en el detalle, el PDF ni el texto para compartir. Ahora la prórroga se guarda en el propio partido. Los partidos que ya tuvieran ese directo vacío **se arreglan solos al abrir la app**, sin perder el resultado.
+- **Ventanas del directo que salían en otra pantalla**: la ventana de fin de cuarto, la pregunta de "¿prórroga?" y la de fin de partido llegan con un pequeño retraso. Si en ese momento ya te habías ido del directo (al detalle del partido, a otro partido…), aparecían encima de esa otra pantalla. Ahora solo salen si sigues en ese mismo directo.
+- **Cambiar un partido de "por cuartos" a "resultado final"**: el editor enseñaba solo el 1er cuarto (p. ej. 12:10), pero el resultado seguía sumando los cuatro (58:51). Ahora los cuartos se juntan en el resultado final al guardar: mismo total y mismo resultado.
+
+### Pruebas nuevas
+
+- **Semana de un entrenador** (e2e, móvil): dos equipos, de lunes a viernes con las flechas de fecha. Incluye corregir el lunes desde el miércoles, una lesión a mitad de semana, un alta el jueves y comprobar que mirar días sin tocar nada no crea entrenos. También entra una entrenadora que solo puede ver uno de los equipos. Informe semanal, Estadísticas, PDF y Excel se comparan con una cuenta hecha aparte.
+- **Siete partidos seguidos en la misma temporada** (e2e):
+  - en directo, con recarga de la app a mitad de partido;
+  - empate con prórroga, en directo y por cuartos;
+  - resultado final;
+  - borrar uno;
+  - pasar a directo uno con estadísticas a mano;
+  - un 40-0.
+
+  Después de cada partido se comprueban victorias, derrotas y puntos de cada jugadora en Estadísticas y exportaciones.
+- **Casos raros de asistencia**: pretemporada, alta a mitad de temporada, lesión, entreno sorpresa en un día sin horario, dos equipos el mismo día, cancelar un día con voluntario, vacaciones que cruzan de mes, puntual con el nombre en minúsculas, borrar una sesión o una jugadora con historial, y solo lectura.
+- **Casos raros del marcador**: la prórroga por cuartos y su arreglo al cargar, las ventanas con retraso y el cambio de modo.
+- Las pruebas del directo reintentan una vez cuando una ventana con retraso aparece justo al pulsar (era el test, no la app).
+- CI: `ws` (librería que solo usan los tests, vía jsdom) actualizada para quitar el aviso de seguridad de `npm audit`. No afecta a la app.
+
 ## [Sin publicar] · kortline-v3 · Puntuales sin % y cancelar voluntarios/tecnificaciones (B-GUEST13 + B-CANCEL2, dev.132, 2026-12-02)
 
 Mario: *"los puntuales no deben de tener porcentaje de asistencia ya que sólo se cuenta cuando van y no los demás entrenamientos, siempre va a ser 100%"* y *"las tecnificaciones y entrenamientos voluntarios también pueden ser canceladas"*.

@@ -747,7 +747,7 @@ function startClock(){
         const _isHalfTime=curQ===(Math.floor(nQ/2));
         const _breakSec=_isHalfTime?10*60:1*60;
         const _breakLabel=_isHalfTime?"⏸ Medio tiempo":"Descanso";
-        setTimeout(()=>_showEndPeriodOverlay(periodName,pLabel+(curQ+1),curQ,_breakSec,_breakLabel),2100);
+        setTimeout(()=>{if(_stillLive(m))_showEndPeriodOverlay(periodName,pLabel+(curQ+1),curQ,_breakSec,_breakLabel);},2100);
       } else {
         const qs=(m.live.qScores||[]).map(s=>s||[0,0]);
         const ourT=qs.reduce((s,q)=>s+(q[0]||0),0);
@@ -755,15 +755,21 @@ function startClock(){
         save();render();
         if(ourT===rivT&&ourT>0){
           _clockAlert("🤝 ¡EMPATE! "+ourT+" – "+rivT,1500);
-          setTimeout(()=>_showOTPrompt(m,curQ,otCount),1600);
+          setTimeout(()=>{if(_stillLive(m))_showOTPrompt(m,curQ,otCount);},1600);
         } else {
           _clockAlert("🏀 ¡Final! "+periodName,1500);
-          setTimeout(()=>_showEndMatchOverlay(m,ourT,rivT,periodName),1600);
+          setTimeout(()=>{if(_stillLive(m))_showEndMatchOverlay(m,ourT,rivT,periodName);},1600);
         }
       }
     }
   },1000);
 }
+// v3.0.0-dev.133 · B-LIVEOT2 (encontrado probando varios partidos): las
+// ventanas de fin de cuarto / prórroga / fin de partido se abren con un
+// pequeño retraso; si en ese rato el entrenador ya había salido del directo
+// (o terminado el partido) aparecían igual encima de otra pantalla y se
+// quedaban ahí. Solo se abren si se sigue en el directo de ESE partido.
+function _stillLive(m){return S.screen==="liveGame"&&S.matchId===m.id&&!m.finished;}
 function toggleClock(){if(!_requireEdit(S.teamId))return false; /* B-PERM2 */
   const m=mById(S.teamId,S.matchId);if(!m||!m.live)return;
   m.live.clockRunning=!m.live.clockRunning;
@@ -2584,7 +2590,7 @@ const CLUB_AUTH_EMAIL = "club-cbjaca@kortline.app";
 // pesar de decenas de cambios reales -- ahora vive en UNA sola constante que
 // hay que bumpear junto con CACHE_VERSION (sw.js) en cada release, para que
 // no se vuelvan a desincronizar.
-const APP_VERSION = "3.0.0-dev.132";
+const APP_VERSION = "3.0.0-dev.133";
 
 let _cloudEnabled = false;   // true solo si FIREBASE_CONFIG está rellenado
 let _fbReady = false;        // true tras resolver el estado de auth inicial
@@ -3303,6 +3309,7 @@ function _attachGlobalTeamListeners(tid){
   unsubs.push(_listen(teamRef.collection("matches"),snap=>{
     const fresh=snap.docs.map(d=>({id:_safeDocId(d.id),..._fsRestore(d.data())}));
     _markSynced("matches",tid,fresh,snap);
+    fresh.forEach(_fixOtStub); // B-OT3 (se corrige en la nube con el siguiente guardado)
     if(JSON.stringify(fresh)===JSON.stringify(S.matches[tid]||[]))return;
     _applyingRemote=true;if(!S.matches)S.matches={};S.matches[tid]=fresh;_applyingRemote=false;
     _persistLocalCacheOnly();render();
@@ -3426,6 +3433,8 @@ function load(){
   }
   _migrateLegacyTecSessions();
   lsSet("cbj:s",S.sessions);
+  // B-OT3: partidos por cuartos con el "falso directo" de la prórroga manual
+  Object.values(S.matches||{}).forEach(list=>(list||[]).forEach(_fixOtStub));
   _sortTeams();
   S.clubLogo=lsGet("cbj:logo")||null;S.clubName=lsGet("cbj:name")||"Kortline";S.clubAbrev=lsGet("cbj:cabrev")||"";S.clubLema=lsGet("cbj:clema")||"";
   const sc=lsGet("cbj:cfg");
@@ -7956,7 +7965,7 @@ function _refreshSRPrev(){
 }
 function shareMatchResult(){
   const t=S.teams.find(x=>x.id===S.teamId);const m=mById(S.teamId,S.matchId);if(!t||!m)return;
-  const nQ=m.quarters||4;const _pL=nQ===4?"Q":"P";const _otC=m.live?.otCount||0;
+  const nQ=m.quarters||4;const _pL=nQ===4?"Q":"P";const _otC=_otCountOf(m);
   const _otLabelsSR=_otC===1?["OT"]:Array.from({length:_otC},(_,i)=>"OT"+(i+1));
   const qlabels=[...[...Array(nQ).keys()].map(i=>_pL+(i+1)),..._otLabelsSR];
   const live=m.live;let qScores=null;let ourTotal=0,theirTotal=0;let isLive=false;let liveQLabel="";let liveClock="";
@@ -8036,22 +8045,38 @@ function activateOT(){if(!_requireEdit(S.teamId))return false; /* B-PERM2 */
   }
   save();render();const otLabel=m.live.otCount===1?"OT":"OT"+m.live.otCount;_clockAlert("🏀 ¡"+otLabel+" — A jugar!",2000);
 }
+/* v3.0.0-dev.133 · B-OT3 (encontrado probando varios partidos): en un
+   partido SIN directo (por cuartos), "＋ Añadir prórroga" guardaba el número
+   de prórrogas creando m.live={otCount:1} -- y toda la app entiende m.live
+   como "este partido va en directo": el marcador se quedaba en "solo
+   lectura mientras haya seguimiento en vivo", salía "Continuar en vivo",
+   no se podía escribir la prórroga y las estadísticas a mano dejaban de
+   abrirse y de contar. Ahora, sin directo, las prórrogas van en m.otCount.
+   _fixOtStub() arregla los partidos que ya se guardaron así. */
+function _otCountOf(m){return m?(m.live?(m.live.otCount||0):(m.otCount||0)):0;}
+function _fixOtStub(m){
+  if(m&&m.live&&typeof m.live==="object"&&Object.keys(m.live).every(k=>k==="otCount")){
+    m.otCount=Math.max(m.otCount||0,m.live.otCount||0);delete m.live;return true;
+  }
+  return false;
+}
 function addManualOT(){if(!_requireEdit(S.teamId))return false; /* B-PERM2 */
   const m=mById(S.teamId,S.matchId);if(!m)return;
-  if(!m.live)m.live={otCount:0};
-  m.live.otCount=(m.live.otCount||0)+1;
+  if(m.live)m.live.otCount=(m.live.otCount||0)+1;
+  else m.otCount=(m.otCount||0)+1;
   save();render();
 }
 function removeLastOT(){if(!_requireEdit(S.teamId))return false; /* B-PERM2 */
-  const m=mById(S.teamId,S.matchId);if(!m||!m.live||!m.live.otCount)return;
+  const m=mById(S.teamId,S.matchId);if(!m||!_otCountOf(m))return;
   // Limpiar los datos de esa OT antes de quitar
-  const nQ=m.quarters||4;const otIdx=nQ+(m.live.otCount-1);
+  const nQ=m.quarters||4;const otIdx=nQ+(_otCountOf(m)-1);
   const doRemove=()=>{
     if(m.q){m.q[otIdx*2]=null;m.q[otIdx*2+1]=null;}
-    if(m.live.qScores)m.live.qScores[otIdx]=[0,0];
-    m.live.otCount=Math.max(0,m.live.otCount-1);
+    if(m.live){if(m.live.qScores)m.live.qScores[otIdx]=[0,0];m.live.otCount=Math.max(0,m.live.otCount-1);}
+    else m.otCount=Math.max(0,(m.otCount||0)-1);
     save();render();
   };
+  if(!m.live){doRemove();return;}
   // v3.0.0-dev · B-OT1: quitar la última prórroga solo borraba su columna
   // del marcador (m.q / live.qScores) pero dejaba intactas las jugadas ya
   // registradas en esa prórroga (live.log, live.stats/teamAgg) -- si de
@@ -12668,7 +12693,7 @@ function mConvText(tid,mid,internal,opts){
     lines.push(`
 ${r==="W"?"🏆":r==="L"?"❌":"🤝"} *Resultado: ${o} — ${th}* (${mResultLabel(r)})`);
     if(internal&&m.q){
-      const nQc=m.quarters||4;const pLc=nQc===4?"Q":"P";const otCc=m.live?.otCount||0;
+      const nQc=m.quarters||4;const pLc=nQc===4?"Q":"P";const otCc=_otCountOf(m);
       const otLc=otCc===1?["OT"]:Array.from({length:otCc},(_,i)=>"OT"+(i+1));
       const qlc=[...[...Array(nQc).keys()].map(i=>pLc+(i+1)),...otLc];
       const qstrs=[];
@@ -12801,7 +12826,7 @@ function matchDetail(){
   const q=m.q||[null,null,null,null,null,null,null,null,null,null];
   const nQuarters=m.quarters||4;
   const _pLabel=nQuarters===4?"Q":"P";
-  const _otCountD=(m.live?.otCount||0);
+  const _otCountD=_otCountOf(m);
   // Etiquetas: 1 OT → "OT", 2+ OTs → "OT1", "OT2"...
   const _otLabels=_otCountD===1?["OT"]:Array.from({length:_otCountD},(_,i)=>"OT"+(i+1));
   const qlabels=[...[...Array(nQuarters).keys()].map(i=>_pLabel+(i+1)),..._otLabels];
@@ -12929,7 +12954,7 @@ function matchDetail(){
   // el partido tiene seguimiento en directo, live.stats es la única fuente.
   const manualStatsSectionHtml=hasLive?"":(()=>{
     const nQ=m.quarters||4;
-    const otCount=(m.manualStats&&m.manualStats.otCount)||0;
+    const otCount=Math.max((m.manualStats&&m.manualStats.otCount)||0,_otCountOf(m)); // B-OT3: también las prórrogas del marcador
     const totalQ=nQ+otCount;
     const qLbl=i=>i<nQ?(nQ===4?"Q":"P")+(i+1):"OT"+(i-nQ+1);
     const chips=Array.from({length:totalQ},(_,i)=>{
@@ -13190,7 +13215,9 @@ function _msAddOT(){
   if(!_requireEdit(S.teamId))return;
   const m=mById(S.teamId,S.matchId);if(!m)return;
   if(!m.manualStats)m.manualStats={byQuarter:{},otCount:0};
-  m.manualStats.otCount=(m.manualStats.otCount||0)+1;
+  // B-OT3: una sola cuenta de prórrogas para el marcador y las estadísticas
+  m.manualStats.otCount=Math.max(m.manualStats.otCount||0,_otCountOf(m))+1;
+  if(!m.live)m.otCount=Math.max(m.otCount||0,m.manualStats.otCount);
   save();
 }
 function openManualStatsModal(qi){
@@ -13198,7 +13225,7 @@ function openManualStatsModal(qi){
   if(!t||!m)return;
   if(m.live){toast("🔒 Este partido tiene seguimiento en vivo -- las estadísticas se anotan desde ahí");return;}
   const nQ=m.quarters||4;
-  const otCount=(m.manualStats&&m.manualStats.otCount)||0;
+  const otCount=Math.max((m.manualStats&&m.manualStats.otCount)||0,_otCountOf(m)); // B-OT3: también las prórrogas del marcador
   const qLbl=i=>i<nQ?(nQ===4?"Q":"P")+(i+1):"OT"+(i-nQ+1);
   const curQi=qi!=null?qi:0;
   const convIds=(m.convocados||[]).length?m.convocados:pl(S.teamId).map(p=>p.id);
@@ -13776,6 +13803,18 @@ function _convValidationModal({icon,title,msg,primaryLabel,onContinue}){
   </div>`;
   document.body.appendChild(el);
 }
+// v3.0.0-dev.133 · B-MATCHMODE2: al pasar un partido de "por cuartos" a
+// "resultado final" el editor solo enseña q[0]/q[1] (el 1er cuarto), pero
+// mScore() seguía sumando los cuartos antiguos: se veía 12:10 y el
+// resultado decía 58:51. Se juntan los cuartos en el marcador final (mismo
+// total, mismo resultado) y el resto queda vacío.
+function _collapseQForFinal(m){
+  if(!m||m.live||m.matchMode!=="final")return m;
+  const sc=mScore(m),q=m.q||[];
+  if(!sc||!q.slice(2).some(v=>v!=null&&v!==""))return m;
+  const nq=q.map(()=>null);nq[0]=sc.h;nq[1]=sc.a;
+  return {...m,q:nq};
+}
 function saveMatchMeta(mid,eid){
   if(!_requireEdit(S.teamId))return false;
   const rival=document.getElementById(mid+"-rival")?.value.trim();if(!rival){toast("⚠️ Escribe el nombre del rival");return false;}
@@ -13801,7 +13840,7 @@ function saveMatchMeta(mid,eid){
   const matchMode=modeBtn?modeBtn.dataset.k:(existing?.live?(existing.matchMode||"live"):"quarters");
   if(!S.matches[S.teamId])S.matches[S.teamId]=[];
   if(eid){
-    S.matches[S.teamId]=S.matches[S.teamId].map(m=>m.id===eid?{...m,rival,date,time,venue,location,quarters,qMins,rivalStatsEnabled,teamOnlyStats,stopOnFoul,shotChart,trackPlayType,fibaRules2026,matchMode}:m);
+    S.matches[S.teamId]=S.matches[S.teamId].map(m=>m.id===eid?_collapseQForFinal({...m,rival,date,time,venue,location,quarters,qMins,rivalStatsEnabled,teamOnlyStats,stopOnFoul,shotChart,trackPlayType,fibaRules2026,matchMode}):m);
     toast("✅ Partido actualizado");
     clearDirty();
     document.getElementById(mid)?.remove();save();render();
@@ -16438,7 +16477,7 @@ function shotMap(){
   const totMade=made2+made3, totAtt=made2+made3+miss2+miss3;
   const pctAll=totAtt>0?Math.round(100*totMade/totAtt):0;
   const nQ=m?.quarters||4;
-  const otCount=m?.live?.otCount||0;
+  const otCount=_otCountOf(m);
   const qLabels=[...Array.from({length:nQ},(_,i)=>(nQ===4?"Q":"P")+(i+1)),...Array.from({length:otCount},(_,i)=>otCount===1?"OT":"OT"+(i+1))];
   // Para temporada: jugadores convocados en cualquier partido
   const playerIdsInMatches=new Set();

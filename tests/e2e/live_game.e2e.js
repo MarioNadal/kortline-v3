@@ -104,6 +104,13 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 
   const ACTIONS = ["p2m", "p2m", "p3m", "p1m", "p2a", "p2a", "p3a", "p1a", "ro", "rd", "rd", "ast", "stl", "blk", "to", "foul", "foul", "ftech", "funsport"];
   let n = 0;
+  // Una ventana con retraso (fin de periodo, descanso, tiros libres) puede
+  // abrirse justo entre resolve() y el toque: se resuelve y se reintenta una
+  // vez antes de darlo por fallo.
+  if (!page.__retryClick) {
+    const orig = page.click.bind(page); page.__retryClick = true;
+    page.click = async (sel, o) => { try { return await orig(sel, o); } catch (e) { await resolve(); await page.evaluate(() => { const b = document.querySelector("#break-overlay [onclick*='break-overlay']"); if (b) b.click(); }); return orig(sel, o); } };
+  }
   const play = async (count) => {
     for (let i = 0; i < count; i++) {
       n++;
@@ -129,6 +136,8 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     await page.evaluate(() => { const m = mById("t1", "m1"); m.live.clockSec = 1; save(); render(); });
     await page.click('[onclick="toggleClock()"] >> nth=0', { timeout: 3000 }).catch(() => bad("no se puede pulsar el reloj"));
     await page.waitForTimeout(2600);
+    // la ventana de fin de cuarto se abre ~2 s después de acabar el reloj
+    await page.waitForSelector("#m-end-period, #ot-prompt, #m-endmatch", { timeout: 4000 }).catch(() => {});
     await resolve();
     const now = await page.evaluate(() => mById("t1", "m1").live.q);
     if (now !== q + 1) bad(`al acabar el reloj del cuarto ${q} el partido sigue en el ${now}`);
