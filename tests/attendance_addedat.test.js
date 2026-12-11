@@ -19,22 +19,25 @@ async function run() {
     t1: [
       { id: "p1", name: "Ana García", number: 4, addedAt: "2026-07-01" },
       { id: "p2", name: "Bea López", number: 5, addedAt: "2026-07-01" },
-      // g1 no existía en las 2 primeras sesiones -- solo debe contar desde 08-03
+      // p3 (fichaje, de la plantilla) no existía en las 2 primeras sesiones -- solo debe contar desde 08-03
+      { id: "p3", name: "Fichaje Nuevo", number: 6, addedAt: "2026-08-03" },
+      // g1 es PUNTUAL: desde B-REPORT1 nunca cuenta en la media del equipo
       { id: "g1", name: "Chaval de Zaragoza", number: 77, addedAt: "2026-08-03", guest: true }
     ]
   };
   win.S.sessions = {
     "t1_2026-08-01": { p1: "present", p2: "present" },
     "t1_2026-08-02": { p1: "present", p2: "absent" },
-    "t1_2026-08-03": { p1: "present", p2: "present", g1: "present" }
+    "t1_2026-08-03": { p1: "present", p2: "present", p3: "present", g1: "present" }
   };
   win.S.matches = {};
   win.S.events = {};
   win.S.teamId = "t1";
 
-  // Media correcta: p1 3/3, p2 2/3, g1 1/1 -> sumPr=6, sumPs=7 -> 86%
-  // (la version con el bug daba 89%, contando a g1 como presente también
-  // en las sesiones del 01 y 02, antes de que existiera)
+  // Media correcta: p1 3/3, p2 2/3, p3 1/1 -> sumPr=6, sumPs=7 -> 86%
+  // (la version con el bug daba 89%, contando a p3 como presente también
+  // en las sesiones del 01 y 02, antes de que existiera). El puntual g1 no
+  // cuenta (con él serían 7/8 = 88%).
   const teamHtml = win.team();
   assert(teamHtml.includes("86%"), "team(): la media de asistencia respeta la fecha de alta (86%, no 89%)");
   assert(!teamHtml.includes("89%"), "team(): ya no aparece el número inflado por contar sesiones previas al alta");
@@ -64,10 +67,15 @@ async function run() {
   assert(ranked.indexOf("p1") < ranked.indexOf("g1"), "_evtAutoSuggest(): un jugador con más entrenamientos reales queda por delante de un invitado con una sola sesión");
 
   // Resumen semanal (texto de WhatsApp): también debe dar 86%, no 89%
-  const weekly = win.buildWeeklyText("t1", false, {});
-  assert(weekly.includes("86%"), "buildWeeklyText(): la media semanal respeta la fecha de alta (86%)");
-  assert(!weekly.includes("89%"), "buildWeeklyText(): ya no aparece el número inflado");
-  assert(weekly.includes("1/1") && weekly.includes("Chaval de Zaragoza"), "buildWeeklyText(): el invitado aparece con su propio total de sesiones (1/1), no sobre las 3 del equipo");
+  // (B-REPORT1: el semanal es ahora la semana natural; las 3 sesiones caen
+  // en dos semanas, así que se comprueba con el informe del mes, que sale
+  // del mismo motor.)
+  const weekly = win._attReportText(win._attReportData("t1", "month", "2026-08-01"), {});
+  assert(weekly.includes("86%"), "informe de asistencia: la media respeta la fecha de alta (86%)");
+  assert(!weekly.includes("89%") && !weekly.includes("88%"), "informe de asistencia: ni el número inflado ni el puntual en la media");
+  const gPart = weekly.slice(weekly.indexOf("Puntuales"));
+  assert(weekly.indexOf("Puntuales") > 0 && gPart.includes("Chaval de Zaragoza") && gPart.includes("1 entreno") && !gPart.includes("1/1"), "informe de asistencia: el puntual sale aparte con sus entrenos, sin % ni x/y (B-GUEST13)");
+  assert(weekly.slice(0, weekly.indexOf("Puntuales")).includes("Fichaje Nuevo — 100% (1/1)"), "informe de asistencia: el fichaje cuenta solo desde su alta (1/1)");
 
   // Insignia de % en la convocatoria de eventos (openEventoConvModal /
   // evtTogglePlayer): usamos un escenario donde el bug se nota en el número

@@ -3,7 +3,7 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado según [SemVer](https://semver.org/lang/es/).
 
-## [Sin publicar] · kortline-v3 · Marcador para familias con apartados: jugadas, estadísticas y jugadoras (B-PUBLIC3, dev.130, 2026-11-24)
+## [Sin publicar] · kortline-v3 · Marcador para familias con apartados: jugadas, estadísticas y jugadoras (B-PUBLIC3, dev.135, 2026-12-11)
 
 Mario, al verlo funcionar: *"muy pocos datos y muy cutres... podrían salir muchas cosas mejor, empezando por las jugadas, y tener varios apartados"*. Sobre las jugadoras eligió **"dorsal y nombre"**.
 
@@ -22,12 +22,144 @@ Mario, al verlo funcionar: *"muy pocos datos y muy cutres... podrían salir much
 - **Mismo número de escrituras que antes**: es el mismo documento, que se actualiza en los mismos momentos, solo con más datos (unos 4 KB).
 - Si el marcador lo publica una app sin actualizar, la página enseña solo lo que tiene (marcador y parciales).
 
+### Por dentro
+
+- Se abrió como dev.130 sobre la dev.129. Al juntarlo con `main` (dev.130 a dev.134) pasa a ser la dev.135; el código no chocaba, solo el número de versión y el CHANGELOG.
+
 ### Probado
 
 - `public_payload_rich.test.js` (nuevo, 13 aserciones): orden de las jugadas, dorsal y nombre corto, marcador tras cada jugada, nada de nombres del rival ni apellidos completos, cuartos, estadísticas de los dos equipos, jugadoras y si están en pista, faltas y tiempos muertos, que no se invente el marcador si no cuadra, y tamaño.
 - `season_match_stats.test.js`: en 460 jugadas en directo, el marcador de la última jugada publicada coincide siempre con el real.
 - `calendar_requests_public.test.js`: los campos publicados se comparan ahora con los que permite **el propio `firestore.rules`**, para que nunca se desincronicen.
 - En Chromium (iPhone 13), con los datos de un partido jugado en la app: las 4 pestañas sin desplazamiento lateral ni errores.
+
+## [Sin publicar] · kortline-v3 · Racha sin justificadas y barra del riesgo FEB (B-STREAK1 + B-FEB2, dev.134, 2026-12-02)
+
+Mario: la racha de faltas está bien que cuente solo las no justificadas. En el riesgo FEB, el mínimo del 75% se mantiene aunque las faltas sean justificadas, *"pero me gustaría que el entrenador pueda ver cuánto ha asistido en verde, en gris lo justificado y en rojo lo no asistido, para que sepa por qué esa persona no llega"*.
+
+### Cambiado
+
+- **Racha de faltas**: una falta justificada **ya no corta la racha**, se salta. Antes, falta → justificada → falta daba una racha de 1; ahora da 2. Venir, aunque sea tarde, sí la corta. Pantalla, informes y Excel usan el mismo cálculo; el Excel antes no tenía en cuenta las lesiones.
+
+### Añadido
+
+- **Barra del % en Estadísticas** partida en colores: 🟢 vino (también tarde), ⚪ falta justificada y 🔴 falta sin justificar, con una raya en el mínimo (75%).
+  - Si alguien está por debajo, debajo de la barra sale el motivo: *"4 vino · 4 justificadas · 0 sin justificar · de 8 · mínimo 75%"*.
+  - El % del riesgo FEB **no cambia**: la justificada sigue contando como no venir.
+- Las alertas del informe interno (WhatsApp y PDF) también dicen cuántas faltas son justificadas y cuántas no.
+- La ayuda de "Riesgo FEB" explica los colores de la barra.
+
+## [Sin publicar] · kortline-v3 · Pruebas a fondo: semana de entrenador, casos raros y varios partidos (dev.133, 2026-12-02)
+
+Mario: *"haz más pruebas de manera más exhaustiva del día a día del entrenador y haz también de cosas raras, tanto de la parte de asistencia como del marcador, pruebas con varios partidos, ya que cambiamos todo el sistema y ahora igual cosas que iban bien ya no"*.
+
+### Corregido
+
+- **Prórroga en un partido por cuartos (sin directo)**: al pulsar "+ Prórroga" la app creaba por dentro un directo vacío. Desde ese momento el partido **quedaba bloqueado como si estuviera en directo**: no se podían meter estadísticas a mano y el resultado de la prórroga no se veía bien en el detalle, el PDF ni el texto para compartir. Ahora la prórroga se guarda en el propio partido. Los partidos que ya tuvieran ese directo vacío **se arreglan solos al abrir la app**, sin perder el resultado.
+- **Ventanas del directo que salían en otra pantalla**: la ventana de fin de cuarto, la pregunta de "¿prórroga?" y la de fin de partido llegan con un pequeño retraso. Si en ese momento ya te habías ido del directo (al detalle del partido, a otro partido…), aparecían encima de esa otra pantalla. Ahora solo salen si sigues en ese mismo directo.
+- **Cambiar un partido de "por cuartos" a "resultado final"**: el editor enseñaba solo el 1er cuarto (p. ej. 12:10), pero el resultado seguía sumando los cuatro (58:51). Ahora los cuartos se juntan en el resultado final al guardar: mismo total y mismo resultado.
+
+### Pruebas nuevas
+
+- **Semana de un entrenador** (e2e, móvil): dos equipos, de lunes a viernes con las flechas de fecha. Incluye corregir el lunes desde el miércoles, una lesión a mitad de semana, un alta el jueves y comprobar que mirar días sin tocar nada no crea entrenos. También entra una entrenadora que solo puede ver uno de los equipos. Informe semanal, Estadísticas, PDF y Excel se comparan con una cuenta hecha aparte.
+- **Siete partidos seguidos en la misma temporada** (e2e):
+  - en directo, con recarga de la app a mitad de partido;
+  - empate con prórroga, en directo y por cuartos;
+  - resultado final;
+  - borrar uno;
+  - pasar a directo uno con estadísticas a mano;
+  - un 40-0.
+
+  Después de cada partido se comprueban victorias, derrotas y puntos de cada jugadora en Estadísticas y exportaciones.
+- **Casos raros de asistencia**: pretemporada, alta a mitad de temporada, lesión, entreno sorpresa en un día sin horario, dos equipos el mismo día, cancelar un día con voluntario, vacaciones que cruzan de mes, puntual con el nombre en minúsculas, borrar una sesión o una jugadora con historial, y solo lectura.
+- **Casos raros del marcador**: la prórroga por cuartos y su arreglo al cargar, las ventanas con retraso y el cambio de modo.
+- Las pruebas del directo reintentan una vez cuando una ventana con retraso aparece justo al pulsar (era el test, no la app).
+- CI: `ws` (librería que solo usan los tests, vía jsdom) actualizada para quitar el aviso de seguridad de `npm audit`. No afecta a la app.
+
+## [Sin publicar] · kortline-v3 · Puntuales sin % y cancelar voluntarios/tecnificaciones (B-GUEST13 + B-CANCEL2, dev.132, 2026-12-02)
+
+Mario: *"los puntuales no deben de tener porcentaje de asistencia ya que sólo se cuenta cuando van y no los demás entrenamientos, siempre va a ser 100%"* y *"las tecnificaciones y entrenamientos voluntarios también pueden ser canceladas"*.
+
+### Cambiado
+
+- **Puntuales sin porcentaje**: en Estadísticas, WhatsApp, PDF y Excel ya no sale su %, sino **cuántos entrenos han venido** (y los opcionales, si los hay). Siguen en su bloque aparte, sin contar en la media ni en el riesgo FEB.
+
+### Añadido
+
+- **Cancelar voluntarios y tecnificaciones**, igual que un entreno oficial: 🚫 en su tarjeta de Hoy o "Cancelar…" al final de su pase de lista, con motivo, nota y "también los días siguientes" según su horario fijo.
+  - Una sesión opcional cancelada no suma en el contador de opcionales de nadie. La lista que hubiera no se borra y **↩️ Deshacer** la recupera.
+  - Se ve en Hoy, en el pase de lista, en Historial (bloque "🚫 Cancelados", marcada como tecnificación o voluntario) y en los informes. El **📤 Avisar** manda el aviso para las familias.
+  - El calendario .ics ya no incluye las sesiones opcionales canceladas.
+
+### Corregido (revisión completa de la app)
+
+- **Historial y tarjeta de Hoy contaban a los puntuales en el %**: un día 8/10 de la plantilla salía al 82% (con la puntual), mientras WhatsApp e informes decían 80%. Ahora todo dice lo mismo.
+- **Estadísticas por cuartos sin directo**: al cambiar de pestaña (Q1 → Q2) o añadir una prórroga sin pulsar "Guardar", **se perdía lo escrito**. Ahora se guarda al cambiar, y "Cerrar" con cambios pide un segundo toque para descartarlos.
+- **Directo en vertical**: la barra flotante del reloj tapaba el botón "Sub" de la última jugadora del banquillo, incluso bajando del todo.
+- El CI falló porque la copia `test/` no estaba regenerada.
+
+### Por dentro
+
+- Mismo campo `_cancelled` en la clave de la sesión opcional (`equipo_fecha_opt` / `_opt_tec`). Una escritura por día cancelado; no hay colecciones nuevas.
+
+### Probado
+
+- `cancel_optional_and_guest_pct.test.js` (nuevo, 23 aserciones).
+- Nueva prueba en Chromium `e2e/coach_day.e2e.js` (36 comprobaciones): un día de entrenador completo, desde pasar lista hasta los informes y un partido por cuartos, contra un cálculo independiente.
+- `e2e/live_game` y `e2e/live_landscape`: ahora pulsan "Iniciar" en el descanso entre cuartos (fallaban por eso, no por la app). Pasan en móvil y tablet.
+
+## [Sin publicar] · kortline-v3 · Cancelar entrenos y PDF/Excel sin salir de la app (B-CANCEL1 + B-NORELOAD1, dev.131, 2026-12-01)
+
+Mario: *"poner opción de cancelar o suspender entrenamientos en casos diversos, por ejemplo no hay jugadores suficientes, o como esta semana que el polideportivo no estaba disponible por las elecciones"* y *"al sacarlas a PDF o WhatsApp no quiero que recargue todo el cacharro, que se sale por un momento; quiero una recarga limpia, en toda la aplicación"*.
+
+### Añadido
+
+- **Cancelar un entreno** (🚫 en la tarjeta de Hoy o "Cancelar este entreno" al final del pase de lista):
+  - Motivo: 👥 faltan jugadores · 🏟️ pista no disponible · 🌧️ tiempo o fuerza mayor · 📅 festivo o vacaciones · ❔ otro, y una nota opcional (p. ej. "elecciones").
+  - **Varios días de una vez**: "Cancelar también los días siguientes, hasta…" cancela los días de entreno del horario del equipo hasta esa fecha.
+  - Un día cancelado **no cuenta para nadie**: ni en el %, ni en el riesgo FEB, ni en las rachas, gráficas, informes o convocatorias.
+  - Si ya se había pasado lista, **no se borra**; solo deja de contar. **↩️ Deshacer** la recupera tal cual.
+  - Se ve en Hoy (con la hora tachada, sin "Toca pasar lista"), en el pase de lista (aviso en lugar de la lista), en **Historial** (bloque "🚫 Cancelados") y en los informes de semana, mes y temporada (sección "Entrenos cancelados", en PDF y WhatsApp).
+  - **📤 Avisar**: el WhatsApp (y el PDF) del día cancelado es un aviso para las familias con el motivo.
+  - El calendario para el móvil (.ics) ya no incluye los entrenos cancelados.
+  - Solo quien puede editar el equipo puede cancelar.
+
+### Cambiado
+
+- **PDF y Excel sin salir de la app** (en toda la aplicación: informes, partidos, KPIs, estadísticas del partido). En el móvil se abre el menú de compartir del sistema por encima de la app (WhatsApp, Guardar en Archivos…). En el ordenador se descarga sin cambiar de página.
+- **Ventanas sin "rebote"**: una ventana que se repinta (por ejemplo, cambiar Día/Semana/Mes/Temporada en Informes) ya no vuelve a subir desde abajo como si se cerrara y se abriera. La de Informes además conserva el scroll.
+
+### Por dentro
+
+- Datos: `S.sessions[equipo_fecha]._cancelled = {reason, note, at}`. Es una escritura por día cancelado y no hay colecciones nuevas. `_teamSessionEntries()` deja fuera los cancelados salvo que se pida `{includeCancelled:true}`.
+
+### Probado
+
+- `cancel_training.test.js` (nuevo, 21 aserciones): cancelar con y sin lista pasada, varios días según el horario, nada cuenta en los informes, aviso para familias, PDF, pantallas de Hoy, pase de lista e Historial, deshacer, solo lectura, la ventana de informes que no se vuelve a crear y el PDF guardado sin salir de la página.
+
+## [Sin publicar] · kortline-v3 · Informes de asistencia unificados, puntuales aparte y permisos editar/ver (B-REPORT1 + B-ROLES3, dev.130, 2026-12-01)
+
+Mario: *"los puntuales cuentan igual que los del equipo real... gente con un 100% con 44 entrenamientos y gente con 1 al mismo nivel; quiero ver primero el equipo y los puntuales más abajo"*, *"cúrrate mucho los informes de asistencia en PDF y WhatsApp, temporada, mes, semanal y diario, porque ahora son distintos"* y *"si puede editar ya puede ver; las dos casillas a la vez crean conflicto"*.
+
+### Cambiado
+
+- **Puntuales aparte.** En Estadísticas (Tabla), en todos los informes y en el Excel, la plantilla va primero y los puntuales en su propia sección al final. **No cuentan** en la asistencia media del equipo, en el riesgo FEB ni en las rachas (tampoco en las tarjetas de equipo ni en las gráficas).
+- **Un solo informe de asistencia** para día, semana, mes y temporada, en **PDF** y **WhatsApp**, con las mismas secciones y en el mismo orden: cabecera (club, equipo, categoría, entrenadores y periodo) → resumen → plantilla ordenada por % → puntuales → día a día (o mes a mes en la temporada) → partidos → avisos (uso interno) → lesiones, incidencias y MVP.
+  - PDF nuevo, claro y para imprimir: tarjetas de resumen, barras de % con la raya del umbral y colores verde/ámbar/rojo.
+  - Versión **uso interno** (motivos, notas, valoraciones, avisos) o **para familias** (sin nada de eso), en PDF y en texto.
+  - Botón **📄 Informes · PDF y WhatsApp** en Estadísticas (sustituye a "PDF" e "Informe del mes"), y PDF del día y de la semana en Compartir.
+- El % se calcula igual en todas partes (pantalla y los cuatro informes). El informe del mes antes no contaba las justificadas en el total; ahora sí, como la pantalla.
+- **"Semanal" = semana natural** (de lunes a domingo). Antes eran los últimos 7 entrenamientos, que eran casi tres semanas.
+- **Permisos (superadmin):** un equipo no puede estar a la vez en "edita" y en "ve en solo lectura". Si edita, la casilla de ver se bloquea ("ya lo edita"), y al revés. Al guardar se limpia lo que ya estuviera duplicado.
+
+### Corregido
+
+- Con un mes elegido en Estadísticas, la asistencia a partidos sumaba los de toda la temporada; ahora solo los de ese mes.
+
+### Probado
+
+- `att_reports.test.js` (nuevo, 63 aserciones): puntuales fuera de la media y al final, semana natural, misma estructura en los 4 periodos, familias sin datos internos, los 8 PDF (4 periodos × 2 versiones) sin tablas fuera de página, pantalla de Estadísticas y casillas de permisos.
+- Ajustados a la regla nueva: `attendance_addedat`, `guests_optional_sessions`, `injury_attendance_bug`, `month_report_and_requests` y `season_simulation`.
 
 ## [Sin publicar] · kortline-v3 · Directo en horizontal: mesa de anotación con los dos equipos (B-LIVELS1, dev.129, 2026-11-24)
 

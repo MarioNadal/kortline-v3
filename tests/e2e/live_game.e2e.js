@@ -104,16 +104,25 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 
   const ACTIONS = ["p2m", "p2m", "p3m", "p1m", "p2a", "p2a", "p3a", "p1a", "ro", "rd", "rd", "ast", "stl", "blk", "to", "foul", "foul", "ftech", "funsport"];
   let n = 0;
+  // Una ventana con retraso (fin de periodo, descanso, tiros libres) puede
+  // abrirse justo entre resolve() y el toque: se resuelve y se reintenta una
+  // vez antes de darlo por fallo.
+  if (!page.__retryClick) {
+    const orig = page.click.bind(page); page.__retryClick = true;
+    page.click = async (sel, o) => { try { return await orig(sel, o); } catch (e) { await resolve(); await page.evaluate(() => { const b = document.querySelector("#break-overlay [onclick*='break-overlay']"); if (b) b.click(); }); return orig(sel, o); } };
+  }
   const play = async (count) => {
     for (let i = 0; i < count; i++) {
       n++;
       await resolve(); // ventanas que aparecen con retraso (p.ej. tiros libres del rival)
+      // el descanso entre cuartos puede abrirse justo después de resolve(): el entrenador pulsa "Iniciar"
+      await page.evaluate(() => { const b = document.querySelector("#break-overlay [onclick*='break-overlay']"); if (b) b.click(); });
       const r = rnd();
       let what;
       if (r < 0.70) { what = pick(ACTIONS); const pts = { p2m: 2, p3m: 3, p1m: 1 }[what] || 0; await page.click(`[onclick="openActionPicker('${what}',${pts})"]`, { timeout: 3000 }).catch(async () => bad("no se puede pulsar " + what + " -- tapado por: " + await page.evaluate((w) => { const b = document.querySelector(`[onclick^="openActionPicker('${w}'"]`); if (!b) return "no existe el botón"; const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e ? (e.closest("[id]")?.id || e.className || e.tagName) : "nada"; }, what))); }
       else if (r < 0.80) { what = "rival+"; await page.click('[onclick="rivalScoreLive(1)"]', { timeout: 3000 }).catch(() => bad("no se puede pulsar +1 rival")); }
       else if (r < 0.85) { what = "falta rival"; await page.click('[onclick="rivalFoulLive(1)"]', { timeout: 3000 }).catch(() => bad("no se puede pulsar falta rival")); }
-      else if (r < 0.92) { what = "cambio"; const subs = await page.$$('[onclick^="openSubModal("]'); if (subs.length) await pick(subs).click({ timeout: 3000 }).catch(() => bad("no se puede pulsar cambio")); }
+      else if (r < 0.92) { what = "cambio"; const subs = await page.$$('[onclick^="openSubModal("]'); if (subs.length) { const sb = pick(subs); await sb.click({ timeout: 3000 }).catch(async () => bad("no se puede pulsar cambio -- " + await sb.evaluate(b => { const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return `${b.getAttribute("onclick")} ${Math.round(r.width)}x${Math.round(r.height)} visible:${b.checkVisibility()} tapado por: ${e ? (e.closest("[id]")?.id || e.className || e.tagName) : "nada"}`; }))); } }
       else if (r < 0.95) { what = "deshacer"; await page.click('[onclick="undoLiveAction()"]', { timeout: 3000 }).catch(() => {}); }
       else { what = "tiempo muerto"; await page.click('[onclick="openTimeoutModal()"] >> nth=0', { timeout: 3000 }).catch(() => {}); }
       await page.waitForTimeout(40);
@@ -127,6 +136,8 @@ const pick = a => a[Math.floor(rnd() * a.length)];
     await page.evaluate(() => { const m = mById("t1", "m1"); m.live.clockSec = 1; save(); render(); });
     await page.click('[onclick="toggleClock()"] >> nth=0', { timeout: 3000 }).catch(() => bad("no se puede pulsar el reloj"));
     await page.waitForTimeout(2600);
+    // la ventana de fin de cuarto se abre ~2 s después de acabar el reloj
+    await page.waitForSelector("#m-end-period, #ot-prompt, #m-endmatch", { timeout: 4000 }).catch(() => {});
     await resolve();
     const now = await page.evaluate(() => mById("t1", "m1").live.q);
     if (now !== q + 1) bad(`al acabar el reloj del cuarto ${q} el partido sigue en el ${now}`);
