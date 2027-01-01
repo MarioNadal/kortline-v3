@@ -1272,7 +1272,7 @@ function teamKPIHtml(k){
     ${card("Rebotes ofensivos",k.ro,"totales en "+k.totalMatches+" partido"+(k.totalMatches===1?"":"s"),"#a855f7")}
   </div>
   <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-    ${card("Puntos 2ª oportunidad",k.secondChancePts,k.secondChanceCount+" rebote"+(k.secondChanceCount===1?"":"s")+" ofensivo"+(k.secondChanceCount===1?"":"s")+" seguido de tiro","#22c55e")}
+    ${card("Puntos 2ª oportunidad",k.secondChancePts,k.secondChanceCount+" rebote"+(k.secondChanceCount===1?"":"s")+" ofensivo"+(k.secondChanceCount===1?"":"s")+" seguido"+(k.secondChanceCount===1?"":"s")+" de tiro","#22c55e")}
     ${card("Pérdidas",k.to,"total del equipo · no distingue si fue en la salida rápida","#ef4444")}
   </div>`;
   const playTypeRow=k.hasPlayTypeData?`<div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
@@ -2884,33 +2884,36 @@ function clubReportPDF(){
   if(typeof window.jspdf==="undefined"){toast("El PDF aún se está cargando. Prueba en unos segundos.");return null;}
   const d=_clubData();
   if(!d.rows.some(r=>r.n)){toast("Aún no hay entrenos para el informe");return null;}
-  const doc=new (_safeJsPDF())({orientation:"portrait",unit:"mm",format:"a4"});
-  const W=210,M=14,NAVY=[13,34,68],OR=[201,74,10],MUT=[86,101,122],LINE=[222,228,236];
-  const col=v=>v==null?MUT:v>=Math.max(90,d.thr)?[21,128,61]:v>=d.thr?[161,98,7]:[185,28,28];
-  const club=S.clubName&&S.clubName!=="Kortline"?S.clubName:"Informe del club";
-  doc.setFillColor(...NAVY);doc.rect(0,0,W,32,"F");
-  let x=M;if(S.clubLogo&&/^data:image\/(png|jpe?g)/i.test(S.clubLogo)){try{doc.addImage(S.clubLogo,/png/i.test(S.clubLogo.slice(0,20))?"PNG":"JPEG",M,6,20,20);x=M+25;}catch(e){}}
-  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(18);doc.text(doc.splitTextToSize(club,W-x-M-55)[0],x,16);
-  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("Asistencia de todo el club",x,23);
-  doc.setFontSize(9);doc.text("Generado el "+new Date().toLocaleDateString("es-ES"),W-M,16,{align:"right"});
-  const kp=[[d.avg!=null?d.avg+"%":"—","Asistencia media",col(d.avg)],[String(d.rows.reduce((a,r)=>a+r.n,0)),"Entrenos",NAVY],[String(d.players),"Jugadores",NAVY],[String(d.low.length),`Por debajo del ${d.thr}%`,d.low.length?[185,28,28]:NAVY]];
-  kp.forEach(([v,l,c],i)=>{const w=(W-2*M-12)/4,px=M+i*(w+4);doc.setDrawColor(...LINE);doc.roundedRect(px,39,w,20,2,2,"S");
-    doc.setFont("helvetica","bold");doc.setFontSize(17);doc.setTextColor(...c);doc.text(v,px+4,49);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...MUT);doc.text(l,px+4,55);});
-  let y=68;
-  const table=(title,head,body,pctCol,widths)=>{
-    if(y>255){doc.addPage();y=20;}
-    doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(...NAVY);doc.text(title,M,y);
-    doc.autoTable({startY:y+3,head:[head],body,theme:"grid",margin:{left:M,right:M,bottom:18},styles:{fontSize:9,cellPadding:2,lineColor:LINE,lineWidth:.15,textColor:[30,41,59]},headStyles:{fillColor:NAVY,textColor:255,fontSize:8.5},columnStyles:widths||{},
-      didParseCell:c=>{if(c.section==="body"&&c.column.index===pctCol){const v=parseInt(c.cell.raw,10);c.cell.styles.fontStyle="bold";c.cell.styles.textColor=col(isNaN(v)?null:v);}}});
-    y=doc.lastAutoTable.finalY+10;
-  };
-  table("Equipos",["Equipo","Entrenador","Entrenos","Jugadores","Bajo mínimo","Asistencia"],[...d.rows].sort((a,b)=>(b.avg??-1)-(a.avg??-1)).map(r=>[r.t.name,_coachNames(r.t),r.n,r.s.team.length,r.low.length||"—",r.avg!=null?r.avg+"%":"—"]),5);
-  if(d.low.length)table(`Jugadores por debajo del ${d.thr}%`,["Jugador","Equipo","Ha venido a","Asistencia"],d.low.map(r=>[r.p.name,r.t.name,`${r.att} de ${r.tot}`,r.pct!=null?r.pct+"%":"—"]),3);
-  if(d.missing.length)table(`Listas sin pasar · semana del ${_fdDM(d.from)}`,["Equipo","Día","Entrenador"],d.missing.map(m=>[m.t.name,cap(fd(m.date,false)),_coachNames(m.t)]),-1);
-  d.rows.filter(r=>r.n).forEach(r=>table(r.t.name,["Jugador","Viene","Tarde","Falta","Justificada","Asistencia"],r.s.teamActive.map(z=>[z.p.name,z.pr,z.la,z.ab,z.ex,z.pct!=null?z.pct+"%":"—"]),5));
-  const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...MUT);doc.text(`${club} · uso interno`,M,290);doc.text(`${i} de ${n}`,W-M,290,{align:"right"});}
-  doc.save("informe_club_"+td()+".pdf");toast("PDF listo");
-  return doc;
+  const C=PDFC,club=_pdfClub()||"Informe del club",P=v=>v!=null?v+"%":"—";
+  const k=_pdfBest(q=>{
+  const k=_pdfKit({q,title:club,lines:["Asistencia de todos los equipos"],kind:"Informe del club",period:"Temporada "+_seasonLabelNow(),thr:d.thr,foot:club+" · Uso interno"}),doc=k.doc;
+  k.summary(d.avg,"de asistencia media",[[String(d.rows.reduce((a,r)=>a+r.n,0)),"entrenos"],[String(d.players),"jugadores"],[String(d.low.length),`por debajo del ${d.thr}%`,d.low.length?C.BAD:C.GOOD]]);
+  k.section("Equipos","De más a menos asistencia");
+  k.table([{h:"Equipo",bold:true},{h:"Entrenador",w:44,mut:true},{h:"Entrenos",w:17,al:"center"},{h:"Jugadores",w:18,al:"center"},{h:`Bajo ${d.thr}%`,w:18,al:"center",zero:true,col:v=>+v>0?C.BAD:null},{h:"",w:28,bar:true},{h:"%",w:13,al:"right",pct:true}],
+    [...d.rows].sort((a,b)=>(b.avg??-1)-(a.avg??-1)).map(r=>[r.t.name,_coachNames(r.t),r.n,r.s.team.length,r.low.length,r.avg,P(r.avg)]));
+  if(d.weeks.filter(w=>w.pct!=null).length>1){k.section("Últimas semanas","Asistencia de todo el club, por semana",48);k.columns(d.weeks.map(w=>({p:w.pct,l:_fdDM(w.from)})));}
+  if(d.missing.length){k.section(`Listas sin pasar (${d.missing.length})`,`Semana del ${_fdDM(d.from)}`,14+Math.min(d.missing.length,6)*7);
+    k.table([{h:"Equipo",bold:true},{h:"Día",w:62},{h:"Entrenador",w:52,mut:true}],d.missing.map(m=>[m.t.name,cap(fd(m.date,true)),_coachNames(m.t)]));}
+  if(d.low.length){k.section(`Por debajo del ${d.thr}% (${d.low.length})`,"De menos a más asistencia",40);
+    k.table([{h:"Nombre",bold:true},{h:"Equipo",w:54,mut:true},{h:"Ha venido",w:24,al:"center"},{h:"",w:28,bar:true},{h:"%",w:13,al:"right",pct:true}],d.low.map(r=>[r.p.name,r.t.name,`${r.att} de ${r.tot}`,r.pct,P(r.pct)]));}
+  if(d.streaks.length){k.section(`Faltas seguidas (${d.streaks.length})`,"Sin justificar",14+Math.min(d.streaks.length,5)*7);
+    k.table([{h:"Nombre",bold:true},{h:"Equipo",w:54,mut:true},{h:"Seguidas",w:65,al:"right",bold:true}],d.streaks.map(r=>[r.p.name,r.t.name,r.streak]));}
+  // ── Detalle por equipo, a dos columnas
+  const gap=8,cw=(k.CW-gap)/2,top=32;let ys=[1e9,1e9];
+  const head=()=>{k.font(12,C.NAVY,true);doc.text("Detalle por equipo",k.M,k.y+4);k.font(8,C.MUT);doc.text("T: tarde · F: falta · J: justificada",k.W-k.M,k.y+4,{align:"right"});k.y+=12;ys=[k.y,k.y];};
+  if(k.bottom-k.y>105)head();
+  d.rows.filter(r=>r.n&&r.s.teamActive.length).forEach(r=>{
+    const n=r.s.teamActive.length,pad=Math.min(1.35,Math.max(.3,((k.bottom-top-16)/n-3.1)/2/q)),h=14+n*(3.1+2*pad*q);
+    let c=ys[0]<=ys[1]?0:1;
+    if(ys[c]+h>k.bottom+2){k.page();k.y=20;head();c=0;}
+    const x=k.M+c*(cw+gap);k.y=ys[c];
+    k.font(10,C.NAVY,true);doc.text(k.fit(r.t.name,cw-16,10,8),x,k.y+1);k.font(10,k.col(r.avg),true);doc.text(P(r.avg),x+cw-1.4,k.y+1,{align:"right"});
+    k.y+=2.2;
+    k.table([{h:"Nombre"},{h:"T",w:8,al:"center",zero:true},{h:"F",w:8,al:"center",zero:true,col:v=>+v>0?C.BAD:null},{h:"J",w:8,al:"center",zero:true},{h:"%",w:13,al:"right",pct:true}],r.s.teamActive.map(z=>[z.p.name,z.la,z.ab,z.ex,P(z.pct)]),{x,w:cw,size:8.5,headSize:7.5,pad,gap:9});
+    ys[c]=k.y;
+  });
+  return k;});
+  return k.end("informe_club_"+td()+".pdf","PDF listo");
 }
 /* ── Pasar lista a un toque desde «Hoy» ── */
 function quickAllPresent(tid,date,opt){
@@ -2958,7 +2961,7 @@ const CLUB_AUTH_EMAIL = "club-cbjaca@kortline.app";
 // pesar de decenas de cambios reales -- ahora vive en UNA sola constante que
 // hay que bumpear junto con CACHE_VERSION (sw.js) en cada release, para que
 // no se vuelvan a desincronizar.
-const APP_VERSION = "3.0.0-dev.136";
+const APP_VERSION = "3.0.0-dev.137";
 
 let _cloudEnabled = false;   // true solo si FIREBASE_CONFIG está rellenado
 let _fbReady = false;        // true tras resolver el estado de auth inicial
@@ -5095,6 +5098,152 @@ function _safeJsPDF(){
   };
 }
 /* ═══════════════════════════════════════
+   DISEÑO COMÚN DE LOS PDF · v3.0.0-dev.137 · B-PDFKIT1
+   Todos los informes salen de aquí: misma cabecera, mismas tablas claras
+   (se leen impresas y gastan poca tinta) y mismo pie. Solo pinta.
+═══════════════════════════════════════ */
+const PDFC={NAVY:[13,34,68],OR:[240,99,24],INK:[24,34,52],MUT:[88,101,122],LINE:[221,227,235],SOFT:[245,247,250],GOOD:[21,128,61],MID:[180,95,6],BAD:[196,30,30],GREY:[168,178,193],BLUE:[62,84,140],WHITE:[255,255,255]};
+function _pdfSlug(s,d){return (s||d||"equipo").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")||d||"equipo";}
+function _pdfClub(){return S.clubName&&S.clubName!=="Kortline"?S.clubName:"";}
+// Monta el informe normal y, si pasa de una hoja, prueba con las filas más
+// juntas: se queda con la primera versión que ahorre páginas.
+function _pdfBest(build){
+  let best=null;
+  for(const q of [1,.8,.6]){const k=build(q),n=k.doc.internal.getNumberOfPages();if(!best||n<best.n)best={k,n};if(n===1)break;}
+  return best.k;
+}
+// h: {land, over, title, lines[], kind, period, period2, color, foot, thr, head(k)}
+function _pdfKit(h){
+  const doc=new (_safeJsPDF())({orientation:h.land?"landscape":"portrait",unit:"mm",format:"a4"});
+  const C=PDFC,W=h.land?297:210,H=h.land?210:297,M=14,CW=W-2*M,thr=h.thr||S.cfg.riskThreshold||75;
+  const q=h.q||1,k={doc,W,H,M,CW,thr,q,y:0,bottom:H-16};
+  const rgb=x=>{const m=/^#([0-9a-f]{6})$/i.exec(x||"");return m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)):C.OR;};
+  const font=(sz,col,bold)=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(sz);doc.setTextColor(...(col||C.INK));};
+  // Encoge el texto hasta que quepa; si ni así, lo corta.
+  const fit=(s,w,sz,min)=>{s=_pdfTxt(String(s==null?"":s));doc.setFontSize(sz);while(sz>min&&doc.getTextWidth(s)>w){sz-=.5;doc.setFontSize(sz);}
+    if(doc.getTextWidth(s)<=w)return s;while(s.length>1&&doc.getTextWidth(s+"…")>w)s=s.slice(0,-1);return s.trim()+"…";};
+  k.font=font;k.fit=fit;k.col=v=>v==null?C.GREY:v>=Math.max(90,thr)?C.GOOD:v>=thr?C.MID:C.BAD;
+  k.scale=()=>thr>=90?`Verde: ${thr}% o más · Rojo: menos del ${thr}%`:`Verde: 90% o más · Ámbar: ${thr}-89% · Rojo: menos del ${thr}%`;
+  // ── Cabecera
+  const HH=36;
+  doc.setFillColor(...C.NAVY);doc.rect(0,0,W,HH,"F");
+  doc.setDrawColor(27,54,99);doc.setLineWidth(.5);
+  doc.circle(W-2,HH/2,46,"S");doc.rect(W-34,HH/2-9,40,18,"S");doc.circle(W-34,HH/2,9,"S");doc.circle(W-6,HH/2,2.2,"S");
+  doc.setFillColor(...C.WHITE);doc.rect(0,HH,W,40,"F");
+  doc.setFillColor(...rgb(h.color));doc.rect(0,HH,W,1.5,"F");
+  let x=M;
+  if(S.clubLogo&&/^data:image\/(png|jpe?g)/i.test(S.clubLogo)){
+    try{doc.setFillColor(...C.WHITE);doc.roundedRect(M,7,22,22,3,3,"F");doc.addImage(S.clubLogo,/png/i.test(S.clubLogo.slice(0,20))?"PNG":"JPEG",M+1,8,20,20);x=M+27;}catch(e){x=M;}
+  }
+  const RW=h.rightW||64,LW=W-x-M-RW-4;
+  if(h.over){font(8.5,[255,150,92],true);doc.text(fit(h.over,LW,8.5,7),x,11.5);}
+  font(20,C.WHITE,true);doc.text(fit(h.title,LW,20,11),x,h.over?19.5:16);
+  (h.lines||[]).filter(Boolean).slice(0,2).forEach((s,i)=>{font(8.5,[200,213,233]);doc.text(fit(s,LW,8.5,7),x,25.5+i*4.4);});
+  if(h.head)h.head(k);
+  else{
+    font(8.5,[255,150,92],true);doc.text(fit(h.kind||"",RW,8.5,7),W-M,11.5,{align:"right"});
+    font(13,C.WHITE,true);doc.text(fit(h.period||"",RW,13,8.5),W-M,18.8,{align:"right"});
+    if(h.period2){font(8.5,[200,213,233]);doc.text(fit(h.period2,RW,8.5,7),W-M,25.5,{align:"right"});}
+  }
+  k.y=HH+10;
+  // ── Resumen: el dato grande a la izquierda y los demás al lado
+  k.summary=(pct,label,facts)=>{
+    const y=k.y,lw=CW*.4;
+    if(pct!==undefined){
+      font(36,k.col(pct),true);doc.text(pct==null?"—":pct+"%",M,y+11);
+      font(9,C.MUT);doc.text(label,M,y+17);
+      if(pct!=null)k.bar(M,y+20,lw-10,2.8,pct);
+    }
+    const x0=pct===undefined?M:M+lw,fw=(W-M-x0)/facts.length;
+    facts.forEach(([v,l,c,s],i)=>{
+      const fx=x0+i*fw;if(i||pct!==undefined){doc.setDrawColor(...C.LINE);doc.setLineWidth(.3);doc.line(fx,y+1,fx,y+22);}
+      const tx=fx+(i||pct!==undefined?4.5:0);
+      font(19,c||C.NAVY,true);doc.text(fit(v,fw-8,19,11),tx,y+9);
+      font(8.5,C.MUT);doc.text(doc.splitTextToSize(l,fw-6).slice(0,2),tx,y+14.5);
+      if(s){font(8,C.MUT);doc.text(fit(s,fw-6,8,6.5),tx,y+22);}
+    });
+    k.y=y+26+3*q;
+  };
+  k.bar=(x,y,w,bh,v)=>{
+    if(v==null||v==="")return;
+    doc.setFillColor(...C.LINE);doc.roundedRect(x,y,w,bh,bh/2.2,bh/2.2,"F");
+    const f=w*Math.max(0,Math.min(100,+v))/100;
+    if(f>bh*.9){doc.setFillColor(...k.col(+v));doc.roundedRect(x,y,f,bh,bh/2.2,bh/2.2,"F");}
+    const t=x+w*thr/100;doc.setDrawColor(...C.NAVY);doc.setLineWidth(.35);doc.line(t,y-.8,t,y+bh+.8);
+  };
+  k.page=()=>{doc.addPage();k.y=22;};
+  k.ensure=n=>{if(k.y+n>k.bottom)k.page();};
+  // need: alto de lo que viene debajo, para no dejar un título suelto
+  k.section=(title,note,need)=>{
+    k.ensure(Math.min(need||26,k.bottom-24));
+    font(12,C.NAVY,true);doc.text(title,M,k.y+4);const tw=doc.getTextWidth(_pdfTxt(title));
+    if(note){font(8,C.MUT);doc.text(fit(note,CW-tw-6,8,6.5),W-M,k.y+4,{align:"right"});}
+    k.y+=6.5;
+  };
+  // cols: [{h,w,al,bold,mut,zero,pct,bar,col(raw,i)}]
+  k.table=(cols,body,o)=>{
+    o=o||{};const pv=(o.pad==null?1.75:o.pad)*q;
+    doc.autoTable({startY:k.y,head:o.head||[cols.map(c=>c.h||"")],body,foot:o.foot?[o.foot]:undefined,showFoot:"lastPage",theme:"plain",rowPageBreak:"avoid",
+      margin:{left:o.x==null?M:o.x,right:o.w==null?M:W-o.x-o.w,top:22,bottom:H-k.bottom},
+      styles:{font:"helvetica",fontSize:o.size||9,cellPadding:{top:pv,bottom:pv,left:1.4,right:1.4},textColor:C.INK,lineColor:C.LINE,lineWidth:{top:0,right:0,bottom:.15,left:0},valign:"middle"},
+      headStyles:{textColor:C.MUT,fontStyle:"bold",fontSize:o.headSize||8,lineColor:C.NAVY,lineWidth:{top:0,right:0,bottom:.45,left:0},valign:"bottom"},
+      footStyles:{textColor:C.NAVY,fontStyle:"bold",fillColor:C.SOFT,lineColor:C.NAVY,lineWidth:{top:.3,right:0,bottom:0,left:0}},
+      columnStyles:Object.fromEntries(cols.map((c,i)=>[i,Object.assign({halign:c.al||"left"},c.w?{cellWidth:c.w}:{},c.bold?{fontStyle:"bold"}:{},c.mut?{textColor:C.MUT,fontSize:(o.size||9)-.7}:{},c.fill?{fillColor:C.SOFT}:{})])),
+      didParseCell:c=>{
+        const z0=cols[c.column.index];if(!z0)return;const q=z0;
+        if(c.section!=="body"){if(c.cell.colSpan===1)c.cell.styles.halign=q.al||"left";if(q.draw)c.cell.styles.cellPadding={top:pv,bottom:pv,left:0,right:0};return;}
+        const v=c.cell.raw;
+        if(q.bar||q.draw)c.cell.text=[""];
+        if(q.zero&&(v===0||v==="0"||v==="—"))c.cell.styles.textColor=C.GREY;
+        if(q.pct){const n=parseInt(v,10);c.cell.styles.fontStyle="bold";c.cell.styles.textColor=k.col(isNaN(n)?null:n);}
+        if(q.col){const z=q.col(v,c.row.index);if(z)c.cell.styles.textColor=z;}
+      },
+      didDrawCell:c=>{
+        const q=cols[c.column.index];if(!q||c.section!=="body")return;
+        if(q.bar)k.bar(c.cell.x+1.5,c.cell.y+c.cell.height/2-1.3,c.cell.width-3,2.6,c.cell.raw);
+        if(q.draw)q.draw(c.cell.raw,c.cell.x+c.cell.width/2,c.cell.y+c.cell.height/2);
+      }});
+    k.y=doc.lastAutoTable.finalY+(o.gap==null?7:o.gap)*q;
+  };
+  // Columnas (mes a mes, día a día, semana a semana). items: [{p,l,s}]
+  k.columns=items=>{
+    const n=items.length,bh=24,cw=Math.min(30,CW/n),y=k.y+5,base=y+bh,small=cw<9;
+    doc.setDrawColor(...C.LINE);doc.setLineWidth(.3);doc.line(M,base,M+cw*n,base);
+    const X=i=>M+cw*(i+.5),top=it=>base-Math.max(.6,bh*it.p/100),w=Math.min(13,cw*.62);
+    items.forEach((it,i)=>{if(it.p!=null){doc.setFillColor(...k.col(it.p));doc.rect(X(i)-w/2,top(it),w,base-top(it),"F");}
+      font(small?6.5:8,C.INK);doc.text(it.l,X(i),base+4,{align:"center"});
+      if(it.s&&!small){font(7,C.MUT);doc.text(fit(it.s,cw-1,7,6),X(i),base+7.6,{align:"center"});}});
+    const ty=base-bh*thr/100;doc.setDrawColor(...C.NAVY);doc.setLineWidth(.3);doc.setLineDashPattern([1.2,1],0);doc.line(M,ty,M+cw*n,ty);doc.setLineDashPattern([],0);
+    items.forEach((it,i)=>{if(it.p==null)return;const s=small?String(it.p):it.p+"%";font(small?6.5:8.5,k.col(it.p),true);
+      const sw=doc.getTextWidth(s)+1,sh=small?2.4:3.2,yy=top(it)-1.3;doc.setFillColor(...C.WHITE);doc.rect(X(i)-sw/2,yy-sh+.1,sw,sh+.4,"F");doc.text(s,X(i),yy,{align:"center"});});
+    if(M+cw*n+24<W){font(7.5,C.MUT);doc.text(`mínimo ${thr}%`,M+cw*n+1.5,ty+1);}
+    k.y=base+(small?9:10)+3*q;
+  };
+  k.para=(s,o)=>{o=o||{};font(o.size||9,o.col||C.INK,o.bold);const ls=doc.splitTextToSize(s,CW),lh=(o.size||9)*.47;k.ensure(ls.length*lh+2);doc.text(ls,M,k.y+3);k.y+=ls.length*lh+(o.gap==null?3:o.gap);};
+  // ── Pie en todas las páginas y título pequeño a partir de la segunda
+  k.end=(fn,msg)=>{
+    const n=doc.internal.getNumberOfPages(),gen="Generado el "+new Date().toLocaleDateString("es-ES");
+    for(let i=1;i<=n;i++){
+      doc.setPage(i);
+      if(i>1){font(8,C.MUT);const r=[h.kind,h.period].filter(Boolean).join(" · ");font(8,C.NAVY,true);doc.text(fit(h.title,CW/2-4,8,7),M,12);font(8,C.MUT);doc.text(fit(r,CW/2-4,8,6.5),W-M,12,{align:"right"});doc.setDrawColor(...C.LINE);doc.setLineWidth(.3);doc.line(M,14.5,W-M,14.5);}
+      doc.setDrawColor(...C.LINE);doc.setLineWidth(.3);doc.line(M,H-12,W-M,H-12);
+      font(7.5,C.MUT);doc.text(fit(h.foot||_pdfClub()||"Kortline",CW-60,7.5,6.5),M,H-7.5);doc.text(`${gen} · ${i} de ${n}`,W-M,H-7.5,{align:"right"});
+    }
+    doc.save(fn);toast(msg||"📄 PDF listo");return doc;
+  };
+  return k;
+}
+// Marcas del cuadro de asistencia. Cada una tiene forma propia: se
+// distinguen también en una fotocopia en blanco y negro.
+function _pdfMark(doc,st,x,y){
+  const C=PDFC;
+  if(st==="present"){doc.setFillColor(...C.GOOD);doc.circle(x,y,1.15,"F");}
+  else if(st==="late"){doc.setDrawColor(...C.MID);doc.setLineWidth(.6);doc.circle(x,y,1.05,"S");}
+  else if(st==="absent"){doc.setDrawColor(...C.BAD);doc.setLineWidth(.6);doc.line(x-1.1,y-1.1,x+1.1,y+1.1);doc.line(x-1.1,y+1.1,x+1.1,y-1.1);}
+  else if(st==="excused"){doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(...C.BLUE);doc.text("J",x,y+1.05,{align:"center"});}
+  else{doc.setDrawColor(...C.LINE);doc.setLineWidth(.3);doc.line(x-.8,y,x+.8,y);}
+}
+/* ═══════════════════════════════════════
    MARCADOR EN DIRECTO PARA FAMILIAS · v3.0.0-dev.122 · B-PUBLIC1
    Un enlace de solo lectura (marcador.html?c=<club>&t=<token>) que se
    actualiza solo, sin instalar nada ni conocer el código del club.
@@ -5715,220 +5864,141 @@ function _attReportPDF(d,o){
   if(typeof window.jspdf==="undefined"){toast("⚠️ PDF no disponible (cargando...)");return null;}
   if(!d){toast("⚠️ No hay datos para el informe");return null;}
   o=o||{};const internal=o.internal!==false;const feat=S.cfg.features||{};
-  const jsPDF=_safeJsPDF();
-  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
-  const W=210,M=14,CW=W-2*M,BOTTOM=280;
-  const NAVY=[13,34,68],ORANGE=[240,99,24],INK=[30,41,59],MUTED=[100,116,139],LINE=[226,232,240],SOFT=[246,248,251],
-    PURPLE=[109,40,217],GOOD=[22,163,74],MID=[217,119,6],BAD=[220,38,38],GREY=[148,163,184],WHITE=[255,255,255];
-  const t=d.t,thr=d.thr,isDay=d.kind==="day";
-  const colOf=v=>v==null?GREY:v>=90?GOOD:v>=thr?MID:BAD;
-  const realClub=S.clubName&&S.clubName!=="Kortline"?S.clubName:"";
-  const numTxt=p=>p.number!=null&&p.number!==""?String(p.number):"—";
-  // ── Cabecera
-  doc.setFillColor(...NAVY);doc.rect(0,0,W,38,"F");
-  doc.setFillColor(...ORANGE);doc.rect(0,38,W,1.6,"F");
-  let tx=M;
-  if(S.clubLogo&&/^data:image\/(png|jpe?g)/i.test(S.clubLogo)){
-    try{doc.addImage(S.clubLogo,/png/i.test(S.clubLogo.slice(0,20))?"PNG":"JPEG",M,8,22,22);tx=M+27;}catch(e){tx=M;}
-  }
-  const rightW=70;
-  doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(...ORANGE);
-  doc.text((realClub||"Kortline").toUpperCase(),tx,12);
-  doc.setFontSize(18);doc.setTextColor(...WHITE);
-  doc.text(doc.splitTextToSize(t.name||"",W-tx-M-rightW)[0]||"",tx,21);
-  doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(186,204,230);
-  const subL=[t.category||"",d.coaches.length?(d.coaches.length>1?"Entrenadores: ":"Entrenador: ")+d.coaches.join(", "):""].filter(Boolean);
-  subL.forEach((s,i)=>doc.text(doc.splitTextToSize(s,W-tx-M-rightW)[0],tx,27.5+i*4.5));
-  const kindLbl=isDay?(d.isOpt?(_optTypeOf(d.isOpt)==="tecnificacion"?"TECNIFICACIÓN":"ENTRENO VOLUNTARIO"):"ASISTENCIA DEL DÍA"):{week:"INFORME SEMANAL",month:"INFORME MENSUAL",season:"INFORME DE TEMPORADA"}[d.kind];
-  doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(...ORANGE);doc.text(kindLbl,W-M,12,{align:"right"});
-  doc.setFontSize(isDay?10:12);doc.setTextColor(...WHITE);
-  doc.text(doc.splitTextToSize(d.R.period,rightW),W-M,19,{align:"right"});
-  doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(186,204,230);
-  if(d.kind==="season"&&d.R.first)doc.text(`${fdCompact(d.R.first)} – ${fdCompact(d.R.last)}`,W-M,28,{align:"right"});
-  doc.text("Generado el "+new Date().toLocaleDateString("es-ES"),W-M,33,{align:"right"});
-  // ── Tarjetas de resumen
-  let y=46;
+  const slug=_pdfSlug(d.t.name);
+  const C=PDFC,t=d.t,thr=d.thr,isDay=d.kind==="day",club=_pdfClub();
+  const num=p=>p.number!=null&&p.number!==""?String(p.number):"—";
+  const pl1=(n,a,b)=>`${n} ${n===1?a:b}`;
+  const gName=r=>r.p.name+(r.guest&&r.p.guestNote?` (${r.p.guestNote})`:"");
+  const kind=isDay?(d.isOpt?(_optTypeOf(d.isOpt)==="tecnificacion"?"Tecnificación":"Entreno voluntario"):"Asistencia del día"):{week:"Informe semanal",month:"Informe mensual",season:"Informe de temporada"}[d.kind];
+  const build=q=>{
+  const k=_pdfKit({q,over:club||"Kortline",title:t.name||"Equipo",color:t.color,thr,kind,period:d.R.period,
+    lines:[t.category||"",d.coaches.length?(d.coaches.length>1?"Entrenadores: ":"Entrenador: ")+d.coaches.join(", "):""],
+    period2:d.kind==="season"&&d.R.first?`Del ${_fdDM(d.R.first)} al ${_fdDM(d.R.last)}`:"",
+    foot:[club||"Kortline",t.name||"",internal?"Uso interno":""].filter(Boolean).join(" · ")});
+  const doc=k.doc,M=k.M;
   if(d.dayCancel){
-    doc.setFillColor(254,242,242);doc.setDrawColor(...BAD);doc.setLineWidth(0.4);doc.roundedRect(M,y,CW,34,3,3,"FD");
-    doc.setFont("helvetica","bold");doc.setFontSize(18);doc.setTextColor(...BAD);doc.text(`${d.isOpt?_cxlWhat(d.isOpt):"Entrenamiento"} cancelado`,W/2,y+13,{align:"center"});
-    doc.setFont("helvetica","normal");doc.setFontSize(11);doc.setTextColor(...INK);
-    doc.text(doc.splitTextToSize("Motivo: "+_cancelReasonText(d.dayCancel,false),CW-16),W/2,y+22,{align:"center"});
-    doc.setFontSize(8);doc.setTextColor(...MUTED);doc.text("No cuenta en la asistencia de nadie.",W/2,y+30,{align:"center"});
-    doc.setFontSize(7);doc.setTextColor(...GREY);doc.text(`${realClub||"Kortline"} · ${t.name||""}`,M,291);
-    const fnc=(t.name||"equipo").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
-    doc.save(`${fnc}_cancelado_${d.R.from}.pdf`);
-    toast("📄 PDF listo · entreno cancelado");
-    return doc;
+    k.font(22,C.BAD,true);doc.text(`${d.isOpt?_cxlWhat(d.isOpt):"Entrenamiento"} cancelado`,M,k.y+10);k.y+=16;
+    k.para("Motivo: "+_cancelReasonText(d.dayCancel,false),{size:12,gap:4});
+    k.para("No cuenta en la asistencia de nadie.",{col:C.MUT});
+    return k;
   }
-  const T=d.team;
-  let kpis;
+  // ── Resumen
+  const T=d.team,G=d.guests.length;
   if(isDay){
-    const att=T.filter(r=>r.state==="present"||r.state==="late").length,p=T.length?pc(att,T.length):null;
-    kpis=[["Asistencia",p!=null?p+"%":"—",colOf(p)],["Presentes",`${att}/${T.length}`,NAVY],["Ausentes",String(T.filter(r=>r.state==="absent").length),T.some(r=>r.state==="absent")?BAD:NAVY],["Justificados",String(T.filter(r=>r.state==="excused").length),NAVY]];
-  }else{
-    kpis=[["Asistencia media",d.avg!=null?d.avg+"%":"—",colOf(d.avg)],["Entrenamientos",String(d.sess.length),NAVY],["Jugadores",String(d.teamActive.length)+(d.guests.length?` +${d.guests.length}`:""),NAVY],[`Por debajo del ${thr}%`,String(d.low.length),d.low.length?BAD:GOOD]];
+    const by=s=>T.filter(r=>r.state===s).length,att=by("present")+by("late");
+    k.summary(T.length?pc(att,T.length):null,d.isOpt?"han venido · no cuenta en el % oficial":"de asistencia",[[`${att} de ${T.length}`,"han venido"],[String(by("late")),"tarde",by("late")?C.MID:C.GREY],[String(by("absent")),"sin justificar",by("absent")?C.BAD:C.GREY],[String(by("excused")),"justificadas",by("excused")?C.BLUE:C.GREY]]);
+  }else k.summary(d.avg,"de asistencia media",[[String(d.sess.length),d.sess.length===1?"entreno":"entrenos"],[String(d.teamActive.length),d.teamActive.length===1?"jugador":"jugadores",C.NAVY,G?`y ${pl1(G,"puntual","puntuales")} aparte`:""],[String(d.low.length),`por debajo del ${thr}%`,d.low.length?C.BAD:C.GOOD]]);
+  // ── A vigilar: lo primero que hay que mirar. Una línea por jugador.
+  if(internal&&!isDay){
+    const by=new Map(),add=(p,s)=>{const e=by.get(p.id)||{p,b:[]};e.b.push(s);by.set(p.id,e);};
+    d.low.forEach(r=>add(r.p,r.isInj?`Ya estaba por debajo al lesionarse (${r.p.injury?.snapshotPct??"—"}%)`:`Ha venido a ${r.att} de ${r.tot} (${r.pct}%): ${[r.ab?pl1(r.ab,"falta","faltas"):"",r.ex?pl1(r.ex,"justificada","justificadas"):""].filter(Boolean).join(" y ")}`));
+    d.streaks.forEach(r=>add(r.p,`${r.streak} faltas seguidas sin justificar`));
+    d.injured.forEach(r=>add(r.p,`Lesión${r.injStart?", de baja desde el "+_fdDM(r.injStart):""}${injuryOriginLabel(r.p)?" ("+injuryOriginLabel(r.p)+")":""}`));
+    const al=[...by.values()];
+    if(al.length){k.section("A vigilar","Uso interno",12+Math.min(al.length,5)*7);k.table([{h:"Nombre",w:56,bold:true},{h:"Motivo"}],al.map(e=>[e.p.name,e.b.join(" · ")]));}
   }
-  const kw=(CW-3*4)/4;
-  kpis.forEach(([lbl,val,col],i)=>{
-    const x=M+i*(kw+4);
-    doc.setFillColor(...SOFT);doc.setDrawColor(...LINE);doc.setLineWidth(0.2);doc.roundedRect(x,y,kw,21,2,2,"FD");
-    doc.setFillColor(...col);doc.rect(x,y+3,1.3,15,"F");
-    doc.setFont("helvetica","bold");doc.setFontSize(17);doc.setTextColor(...col);doc.text(val,x+5,y+11);
-    doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...MUTED);doc.text(lbl.toUpperCase(),x+5,y+17);
-  });
-  y+=21+5;
-  if(!isDay&&d.guests.length){doc.setFontSize(7.5);doc.setTextColor(...MUTED);doc.text(`Jugadores: ${d.teamActive.length} de la plantilla + ${d.guests.length} puntual${d.guests.length===1?"":"es"} (aparte, sin contar en la media).`,M,y);y+=4;}
-  // ── Utilidades
-  const ensure=h=>{if(y+h>BOTTOM){doc.addPage();y=18;}};
-  const section=(title,note,col)=>{
-    ensure(22);y+=4;
-    doc.setFillColor(...(col||ORANGE));doc.rect(M,y-3.8,1.5,5,"F");
-    doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(...NAVY);doc.text(title.toUpperCase(),M+4,y);
-    if(note){doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...MUTED);doc.text(note,W-M,y,{align:"right",maxWidth:110});}
-    y+=3;
-  };
-  const drawBar=(c,v)=>{
-    if(v==null||v==="")return;
-    const bx=c.cell.x+2,bw=c.cell.width-4,bh=2.8,by=c.cell.y+c.cell.height/2-bh/2;
-    doc.setFillColor(...LINE);doc.roundedRect(bx,by,bw,bh,1.2,1.2,"F");
-    const fw=bw*Math.max(0,Math.min(100,+v))/100;
-    if(fw>0.3){doc.setFillColor(...colOf(+v));doc.roundedRect(bx,by,fw,bh,1.2,1.2,"F");}
-    const tx2=bx+bw*thr/100;doc.setDrawColor(...NAVY);doc.setLineWidth(0.35);doc.line(tx2,by-0.9,tx2,by+bh+0.9);
-  };
-  const table=(head,body,cfg)=>{
-    cfg=cfg||{};
-    doc.autoTable({startY:y,head:[head],body,theme:"grid",margin:{left:M,right:M,top:16,bottom:18},
-      styles:{font:"helvetica",fontSize:8.5,cellPadding:{top:1.9,bottom:1.9,left:2,right:2},textColor:INK,lineColor:LINE,lineWidth:0.15,valign:"middle"},
-      headStyles:{fillColor:cfg.headColor||NAVY,textColor:255,fontStyle:"bold",fontSize:7.8,halign:"center"},
-      alternateRowStyles:{fillColor:SOFT},
-      columnStyles:cfg.columnStyles||{},
-      didParseCell:c=>{
-        if(c.section==="head"&&cfg.leftHead&&cfg.leftHead.includes(c.column.index))c.cell.styles.halign="left";
-        if(c.section!=="body")return;
-        if(cfg.barCol===c.column.index)c.cell.text=[""];
-        if(cfg.pctCol===c.column.index){const v=parseInt(c.cell.raw,10);c.cell.styles.textColor=isNaN(v)?GREY:colOf(v);c.cell.styles.fontStyle="bold";}
-        if(cfg.parse)cfg.parse(c);
-      },
-      didDrawCell:c=>{if(c.section==="body"&&cfg.barCol===c.column.index)drawBar(c,c.cell.raw);}
-    });
-    y=doc.lastAutoTable.finalY+4;
-  };
-  const C=(o2)=>Object.assign({halign:"center"},o2||{});
-  // ── Plantilla
-  const ST={present:["Presente",GOOD],late:["Tarde",MID],absent:["Ausente",BAD],excused:["Justificado",[71,85,105]]};
-  const dayTable=(rows,headColor)=>{
-    const data=d.sess[0].data;
-    const head=["#","Jugador","Estado"];if(internal)head.push("Motivo / comentario");
-    table(head,rows.map(r=>{
-      const row=[numTxt(r.p),r.p.name+(r.guest&&r.p.guestNote?` (${r.p.guestNote})`:""),ST[r.state]?.[0]||"Presente"];
-      if(internal){const bits=[];if(r.state==="excused"){const jl=justShortLabel(data,r.p.id);if(jl)bits.push(jl);}
-        if(feat.playerScore){const ps=getPS(data,r.p.id);if(ps)bits.push("Valoración "+ps+"/10");}
-        if(data[r.p.id+"_note"])bits.push(data[r.p.id+"_note"]);row.push(bits.join(" · "));}
-      return row;
-    }),{headColor,leftHead:[1,3],columnStyles:{0:C({cellWidth:10}),1:{cellWidth:internal?62:"auto",fontStyle:"bold"},2:C({cellWidth:26,fontStyle:"bold"}),3:{textColor:MUTED,fontSize:7.8}},
-      parse:c=>{if(c.column.index===2){const k=Object.keys(ST).find(k=>ST[k][0]===c.cell.raw);if(k)c.cell.styles.textColor=ST[k][1];}}});
-  };
   const showScore=internal&&feat.playerScore&&T.some(r=>r.avgScore);
   const showOpt=[...T,...d.guests].some(r=>r.optC);
-  const periodTable=(rows,headColor)=>{
-    const head=["#","Jugador","Asist.","Pres.","Tarde","Aus.","Just.","%",""];
-    if(showOpt)head.push("Opc.");if(showScore)head.push("Val.");
-    const barCol=8;
-    table(head,rows.map(r=>{
-      const name=r.p.name+(r.isInj&&internal?"  (lesión)":"")+(r.guest&&r.p.guestNote?` (${r.p.guestNote})`:"");
-      const row=[numTxt(r.p),name,r.tot?`${r.att}/${r.tot}`:"—",r.pr,r.la,r.ab,r.ex,r.pct!=null?r.pct+"%":"—",r.pct];
-      if(showOpt)row.push(r.optC||"—");if(showScore)row.push(r.avgScore||"—");
-      return row;
-    }),{headColor,leftHead:[1],pctCol:7,barCol,columnStyles:{0:C({cellWidth:9}),1:{fontStyle:"bold"},2:C({cellWidth:14}),3:C({cellWidth:11}),4:C({cellWidth:11}),5:C({cellWidth:11}),6:C({cellWidth:11}),7:C({cellWidth:13}),8:{cellWidth:28},9:C({cellWidth:11}),10:C({cellWidth:11})},
-      parse:c=>{if(c.column.index===1&&/\(lesión\)/.test(c.cell.raw||""))c.cell.styles.textColor=[71,105,160];if(c.column.index===5&&+c.cell.raw>0)c.cell.styles.textColor=BAD;}});
+  const notes=[showOpt?"Opc.: tecnificaciones y voluntarios, no cuentan en el %.":"",T.some(r=>r.matchTot)?"El % incluye los partidos que cuentan como asistencia.":""].filter(Boolean);
+  const extraCols=[...(showOpt?[{h:"Opc.",w:10,al:"center",zero:true}]:[]),...(showScore?[{h:"Nota",w:11,al:"center",zero:true}]:[])];
+  const extraVals=r=>[...(showOpt?[r.optC||0]:[]),...(showScore?[r.avgScore||"—"]:[])];
+  const redIf=v=>+v>0?C.BAD:null,inj=r=>r.p.name+(r.isInj&&internal?" (lesión)":"");
+  // Cuadro jugador × día: solo interno (a las familias no se les enseña qué día faltó cada uno).
+  let shown=false;
+  const grid=()=>{
+    const n=d.sess.length,xw=extraCols.reduce((a,c)=>a+c.w,0),room=(c,nm)=>(k.CW-8-3*c-14-xw-nm)/n;
+    // Mes muy cargado: columnas de totales más estrechas para que quepan todos los días
+    const tight=room(11,42)<5,cN=tight?8:11,nameW=tight?36:42,fixed=8+3*cN+14+xw,cw=Math.min(11,room(cN,nameW));
+    if(cw<3.5)return false;
+    const left=k.CW-fixed-nameW-cw*n,barW=left>=36?34:0;
+    const off=_teamSessionEntries(d.tid),on=(p,x)=>p.attOnly?_attOnlyActiveOn(p,x,false):_isPlayerActiveOn(p,x,off);
+    k.section("Quién ha venido cada día","Ordenado de más a menos asistencia",50);
+    k.table([{h:"Nº",w:8,al:"center",mut:true},{h:"Nombre",bold:true},...d.sess.map(e=>({h:["L","M","X","J","V","S","D"][_weekdayIdxForDate(e.date)]+"\n"+(+e.date.slice(8)),w:cw,al:"center",draw:(v,x,y)=>_pdfMark(doc,v,x,y)})),
+      {h:tight?"Tar.":"Tarde",w:cN,al:"center",zero:true},{h:tight?"Fal.":"Falta",w:cN,al:"center",zero:true,col:redIf},{h:"Just.",w:cN,al:"center",zero:true},...(barW?[{h:"",w:barW,bar:true}]:[]),{h:"%",w:14,al:"right",pct:true},...extraCols],
+      d.teamActive.map(r=>[num(r.p),inj(r),...d.sess.map(e=>on(r.p,e.date)?_effAttState(r.p,e.date,e.data[r.p.id]):""),r.la,r.ab,r.ex,...(barW?[r.pct]:[]),r.pct!=null?r.pct+"%":"—",...extraVals(r)]),
+      {headSize:tight?6.5:7.5,pad:1.55,gap:3,foot:["","% cada día",...d.perSess.map(s=>({content:s.pct!=null?String(s.pct):"—",styles:{fontSize:cw<4.5?5:cw<6?6:7.5,cellPadding:{top:1.6,bottom:1.6,left:0,right:0}}})),"","","",...(barW?[""]:[]),d.avg!=null?d.avg+"%":"—",...extraCols.map(()=>"")]});
+    k.ensure(10);let x=M+1.5;const y=k.y+1.5;
+    [["present","Viene"],["late","Llega tarde"],["absent","Falta"],["excused","Justificada"],["","No estaba en el equipo"]].forEach(([s,l])=>{_pdfMark(doc,s,x,y);k.font(8,C.MUT);doc.text(l,x+3,y+1);x+=doc.getTextWidth(l)+9;});
+    k.y+=7;return true;
   };
-  section(isDay?"Plantilla":"Asistencia de la plantilla",isDay?"":`Ordenado por %. La raya marca el ${thr}%.`);
-  if(!T.length&&!isDay){doc.setFontSize(9);doc.setTextColor(...MUTED);doc.text("Sin entrenamientos en este periodo.",M,y+4);y+=10;}
-  else if(isDay)dayTable(T);else periodTable(d.teamActive);
-  // B-GUEST13: los puntuales solo cuentan los días que vienen -> sin %.
-  const guestTable=rows=>{
-    const head=["#","Jugador","Entrenos"];if(showOpt)head.push("Opc.");
-    table(head,rows.map(r=>{const row=[numTxt(r.p),r.p.name+(r.p.guestNote?` (${r.p.guestNote})`:""),r.att||"—"];if(showOpt)row.push(r.optC||"—");return row;}),
-      {headColor:PURPLE,leftHead:[1],columnStyles:{0:C({cellWidth:9}),1:{fontStyle:"bold"},2:C({cellWidth:22}),3:C({cellWidth:16})}});
+  const list=()=>{
+    k.section("Asistencia de cada jugador",`Ordenado de más a menos. La raya marca el ${thr}%`,50);
+    k.table([{h:"Nº",w:9,al:"center",mut:true},{h:"Nombre",bold:true},{h:"",w:34,bar:true},{h:"%",w:14,al:"right",pct:true},{h:"Ha venido",w:21,al:"center"},{h:"Tarde",w:12,al:"center",zero:true},{h:"Falta",w:12,al:"center",zero:true,col:redIf},{h:"Just.",w:12,al:"center",zero:true},...extraCols],
+      d.teamActive.map(r=>[num(r.p),inj(r),r.pct,r.pct!=null?r.pct+"%":"—",r.tot?`${r.att} de ${r.tot}`:"—",r.la,r.ab,r.ex,...extraVals(r)]),{pad:1.6,gap:3});
+    k.y+=1;
   };
-  // ── Puntuales (aparte)
-  if(d.guests.length){
-    section(`Puntuales (${d.guests.length})`,"Aparte: no cuentan en la media del equipo ni en el mínimo",PURPLE);
-    if(isDay)dayTable(d.guests,PURPLE);else guestTable(d.guests); // B-GUEST13: sin %
-  }
-  // ── Día a día / mes a mes
-  if(!isDay&&d.kind!=="season"&&d.perSess.length){
-    section("Día a día","Solo la plantilla");
-    const showTS=internal&&feat.teamScore&&d.perSess.some(s=>s.teamScore);
-    const head=["Fecha","Asistencia","%",""];if(showTS)head.push("Val.");if(internal)head.push("Notas");
-    table(head,d.perSess.map(s=>{const r=[cap(fd(s.date,true)),`${s.att}/${s.tot}`,s.pct!=null?s.pct+"%":"—",s.pct];if(showTS)r.push(s.teamScore||"—");if(internal)r.push([s.notes,s.exercises&&feat.exercises?"Ejercicios: "+s.exercises:""].filter(Boolean).join(" · ").slice(0,140));return r;}),
-      {leftHead:[0,internal?head.length-1:-1],pctCol:2,barCol:3,columnStyles:{0:{cellWidth:30,fontStyle:"bold"},1:C({cellWidth:20}),2:C({cellWidth:14}),3:internal?{cellWidth:32}:{},4:showTS?C({cellWidth:11}):{textColor:MUTED,fontSize:7.6},5:{textColor:MUTED,fontSize:7.6}}});
-  }
-  if(d.kind==="season"&&d.months.length){
-    section("Mes a mes","Solo la plantilla");
-    table(["Mes","Entrenos","Asistencia","%",""],d.months.map(m=>[_monthLabel(m.ym),m.n,`${m.att}/${m.tot}`,m.pct!=null?m.pct+"%":"—",m.pct]),
-      {leftHead:[0],pctCol:3,barCol:4,columnStyles:{0:{cellWidth:44,fontStyle:"bold"},1:C({cellWidth:22}),2:C({cellWidth:26}),3:C({cellWidth:16})}});
+  if(isDay){
+    const data=d.sess[0].data,LBL={present:"Viene",late:"Tarde",absent:"Falta",excused:"Justificada"},SC={present:C.GOOD,late:C.MID,absent:C.BAD,excused:C.BLUE};
+    const why=r=>{const b=[];if(r.state==="excused"){const j=justShortLabel(data,r.p.id);if(j)b.push(_pdfTxt(j).trim());}
+      if(feat.playerScore){const ps=getPS(data,r.p.id);if(ps)b.push("Valoración "+ps+"/10");}
+      if(data[r.p.id+"_note"])b.push(data[r.p.id+"_note"]);return b.join(" · ");};
+    const tbl=rows=>k.table([{h:"Nº",w:10,al:"center",mut:true},{h:"Nombre",w:internal?62:undefined,bold:true},{h:"Asistencia",w:26,bold:true,col:v=>SC[Object.keys(LBL).find(s=>LBL[s]===v)]},...(internal?[{h:"Motivo o comentario"}]:[])],
+      rows.map(r=>[num(r.p),gName(r),LBL[r.state]||"Viene",...(internal?[why(r)]:[])]),{pad:1.6});
+    const out=T.filter(r=>r.state==="absent"||r.state==="excused"),inn=T.filter(r=>!out.includes(r));
+    if(out.length){k.section(`No han venido (${out.length})`,"",12+Math.min(out.length,6)*7);tbl(out);}
+    if(inn.length){k.section(`Han venido (${inn.length})`,out.length||!T.length?"":"Todo el equipo");tbl(inn);}
+    if(G){k.section(`Puntuales (${G})`,"Aparte: no cuentan en el % del equipo");tbl(d.guests);}
+  }else{
+    if(!T.length||!d.sess.length&&!d.teamActive.length){k.section("Asistencia de cada jugador");k.para("Sin entrenos en este periodo.",{col:C.MUT});}
+    else{
+      shown=internal&&d.kind!=="season"&&!!d.sess.length&&grid();if(!shown)list();
+      [k.scale(),...notes].reduce((ls,s)=>{const u=ls[ls.length-1];if(u&&(u+" · "+s).length<125)ls[ls.length-1]=u+" · "+s;else ls.push(s);return ls;},[]).forEach(s=>k.para(s,{size:8,col:C.MUT,gap:.6}));
+      k.y+=6*q;
+    }
+    // B-GUEST13: los puntuales solo cuentan los días que vienen -> sin %.
+    if(G){k.section(`Puntuales (${G})`,"Aparte: no cuentan en la media ni en el mínimo",14+Math.min(G,5)*6);
+      k.table([{h:"Nº",w:9,al:"center",mut:true},{h:"Nombre",bold:true},{h:"Entrenos",w:24,al:"center",zero:true},...(showOpt?[{h:"Opc.",w:16,al:"center",zero:true}]:[])],d.guests.map(r=>[num(r.p),gName(r),r.att||0,...(showOpt?[r.optC||0]:[])]),{pad:1.5});}
+    if(d.kind==="season"&&d.months.length){k.section("Mes a mes","Solo la plantilla",50);
+      k.columns(d.months.map(m=>({p:m.pct,l:cap(new Date(m.ym+"-15T12:00:00").toLocaleDateString("es-ES",{month:"short"}).replace(".","")),s:pl1(m.n,"entreno","entrenos")})));}
+    if(d.kind!=="season"&&!shown&&d.perSess.length){k.section("Día a día","Solo la plantilla",50);
+      k.columns(d.perSess.map(s=>({p:s.pct,l:String(+s.date.slice(8)),s:cap(new Date(s.date+"T12:00:00").toLocaleDateString("es-ES",{weekday:"long"}))})));}
+    if(d.kind!=="season"&&internal){
+      const nt=d.perSess.filter(s=>s.notes||(s.exercises&&feat.exercises)||(s.teamScore&&feat.teamScore));
+      if(nt.length){k.section("Notas de los entrenos","Uso interno",14+Math.min(nt.length,3)*8);
+        k.table([{h:"Día",w:28,bold:true},{h:"Nota del entrenador"}],nt.map(s=>[cap(fd(s.date,true)),[s.teamScore&&feat.teamScore?`Equipo: ${s.teamScore}/10`:"",s.notes,s.exercises&&feat.exercises?"Ejercicios: "+s.exercises:""].filter(Boolean).join(" · ")]));}
+    }
   }
   // ── Entrenos cancelados
   if(d.cancelled.length){
-    section(`Entrenos cancelados (${d.cancelled.length})`,"No cuentan en la asistencia",BAD);
-    table(["Fecha","Motivo","Nota"],d.cancelled.map(x=>{const f=_cancelReasonText({reason:x.c.reason},false);return[cap(fd(x.date,true))+(x.optType?` (${x.optType==="tecnificacion"?"tecnificación":"voluntario"})`:""),f,x.c.note||""];}),
-      {headColor:BAD,leftHead:[0,1,2],columnStyles:{0:{cellWidth:34,fontStyle:"bold"},1:{cellWidth:56}}});
+    k.section(`Entrenos cancelados (${d.cancelled.length})`,"No cuentan en la asistencia",14+Math.min(d.cancelled.length,5)*7);
+    k.table([{h:"Día",w:54,bold:true},{h:"Motivo",w:56},{h:"Nota",mut:true}],d.cancelled.map(x=>[cap(fd(x.date,true))+(x.optType?` (${x.optType==="tecnificacion"?"tecnificación":"voluntario"})`:""),_cancelReasonText({reason:x.c.reason},false),x.c.note||""]));
   }
   // ── Partidos
   if(d.matches.length){
-    const w=d.matches.filter(x=>x.res==="W").length,l=d.matches.filter(x=>x.res==="L").length;
-    section(`Partidos (${d.matches.length})`,`${w} victoria${w===1?"":"s"} · ${l} derrota${l===1?"":"s"}`);
-    table(["Fecha","Rival","Lugar","Resultado","","Máx. anotadora"],d.matches.map(x=>{const top=x.scorers[0];const tp=top?pl(d.tid).find(p=>p.id===top.pid):null;
-      return[fdCompact(x.m.date),x.m.rival||"Rival",x.m.location==="away"?"Fuera":"Casa",x.ours!=null?`${x.ours} - ${x.theirs}`:"—",x.res==="W"?"Victoria":x.res==="L"?"Derrota":x.res==="D"?"Empate":"Pendiente",tp?`${tp.name} (${top.pts})`:"—"];}),
-      {leftHead:[1,5],columnStyles:{0:C({cellWidth:16}),2:C({cellWidth:15}),3:C({cellWidth:20,fontStyle:"bold"}),4:C({cellWidth:20})},
-       parse:c=>{if(c.column.index===4)c.cell.styles.textColor=c.cell.raw==="Victoria"?GOOD:c.cell.raw==="Derrota"?BAD:MUTED;}});
-    if(d.topScorers.length){ensure(8);doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...INK);doc.text("Máximas anotadoras: "+d.topScorers.map(x=>`${x.p.name} (${x.pts})`).join(" · "),M,y+1);y+=6;}
+    const w=d.matches.filter(x=>x.res==="W").length,l=d.matches.filter(x=>x.res==="L").length,R={W:["Victoria",C.GOOD],L:["Derrota",C.BAD],D:["Empate",C.MID]};
+    k.section(`Partidos (${d.matches.length})`,`${pl1(w,"victoria","victorias")} y ${pl1(l,"derrota","derrotas")}`,14+Math.min(d.matches.length,6)*7);
+    k.table([{h:"Día",w:18},{h:"Rival",bold:true},{h:"Pista",w:17,mut:true},{h:"Resultado",w:22,al:"center",bold:true},{h:"",w:22,bold:true,col:v=>(Object.values(R).find(z=>z[0]===v)||[0,C.MUT])[1]},{h:"Más puntos",w:52}],
+      d.matches.map(x=>{const top=x.scorers[0],tp=top?pl(d.tid).find(p=>p.id===top.pid):null;return[_fdDM(x.m.date),x.m.rival||"Rival",x.m.location==="away"?"Fuera":x.m.location==="neutral"?"Neutral":"Casa",x.ours!=null?`${x.ours} - ${x.theirs}`:"—",x.res?R[x.res][0]:"Pendiente",tp?`${tp.name} (${top.pts})`:"—"];}),{gap:3});
+    if(d.topScorers.length)k.para("En todo el periodo: "+d.topScorers.map(x=>`${x.p.name} (${x.pts})`).join(" · "),{size:8.5,col:C.MUT});
+    k.y+=4;
   }
-  // ── A vigilar (interno)
-  if(internal&&!isDay){
-    const al=[];
-    d.low.forEach(r=>al.push([r.isInj?"Riesgo (lesionada)":`< ${thr}%`,r.p.name,r.isInj?`Ya estaba por debajo al lesionarse (${r.p.injury?.snapshotPct??"—"}%)`:`${r.pct}% (${r.att}/${r.tot}) · ${r.ex} just. · ${r.ab} sin just.`]));
-    d.streaks.forEach(r=>al.push(["Racha",r.p.name,`${r.streak} faltas seguidas sin justificar`]));
-    d.injured.forEach(r=>al.push(["Lesión",r.p.name,`De baja${r.injStart?" desde "+fdCompact(r.injStart):""}${injuryOriginLabel(r.p)?" · "+injuryOriginLabel(r.p):""}`]));
-    if(al.length){section("A vigilar","Uso interno",BAD);table(["Aviso","Jugador","Detalle"],al,{headColor:BAD,leftHead:[0,1,2],columnStyles:{0:{cellWidth:32,fontStyle:"bold"},1:{cellWidth:52}}});}
-  }
-  // ── Lesiones, incidencias y MVP del periodo
-  const extra=[];
+  // ── Lesiones, incidencias y MVP (la lesión en curso ya sale en «A vigilar»)
+  const ex=[];
   if(internal){
-    d.injuries.forEach(x=>extra.push(["Lesión",x.p.name,`${x.h.startDate?fdCompact(x.h.startDate):"?"} → ${x.h.endDate?fdCompact(x.h.endDate):"en curso"}`]));
-    d.incidents.forEach(x=>extra.push(["Incidencia",x.p.name,`${fdCompact(x.i.date)} · ${x.i.category||""}${x.i.note?" · "+x.i.note:""}`]));
+    d.injuries.filter(x=>isDay||x.h.endDate).forEach(x=>ex.push(["Lesión",x.p.name,x.h.endDate?`Del ${_fdDM(x.h.startDate)} al ${_fdDM(x.h.endDate)}`:`De baja desde el ${_fdDM(x.h.startDate)}`]));
+    d.incidents.forEach(x=>ex.push(["Incidencia",x.p.name,[_fdDM(x.i.date),x.i.category,x.i.note].filter(Boolean).join(" · ")]));
   }
-  d.mvps.forEach(x=>extra.push(["MVP",x.p.name,fdCompact(x.v.date)+(x.v.note?" · "+x.v.note:"")]));
-  if(extra.length){section(internal?"Lesiones, incidencias y MVP":"MVP");table(["Tipo","Jugador","Detalle"],extra,{leftHead:[0,1,2],columnStyles:{0:{cellWidth:26,fontStyle:"bold"},1:{cellWidth:52}}});}
+  d.mvps.forEach(x=>ex.push(["MVP",x.p.name,[_fdDM(x.v.date),x.v.note].filter(Boolean).join(" · ")]));
+  if(ex.length){
+    const ti=[["Lesión","lesiones"],["Incidencia","incidencias"],["MVP","MVP"]].filter(z=>ex.some(e=>e[0]===z[0])).map(z=>z[1]);
+    k.section(cap(ti.length>1?ti.slice(0,-1).join(", ")+" y "+ti[ti.length-1]:ti[0]),"",14+Math.min(ex.length,5)*7);
+    k.table([{h:"Tipo",w:26,mut:true},{h:"Nombre",w:56,bold:true},{h:"Detalle"}],ex);
+  }
   // ── Notas del día (interno)
   if(isDay&&internal){
     const data=d.sess[0].data,ls=[];
     if(data._teamScore&&feat.teamScore)ls.push(`Valoración del equipo: ${data._teamScore}/10 (${_scoreLabel(data._teamScore)})`);
     if(data._exercises&&feat.exercises)ls.push("Ejercicios: "+data._exercises);
     if((data.drills||[]).length&&feat.exercises)ls.push("Del catálogo: "+data.drills.map(x=>x.name).join(", "));
-    if(data._notes)ls.push("Notas: "+data._notes);
-    if(ls.length){
-      section("Notas del entrenamiento","Uso interno");
-      doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(...INK);
-      ls.forEach(s=>{const lines=doc.splitTextToSize(s,CW);ensure(lines.length*4.4+2);doc.text(lines,M,y+3);y+=lines.length*4.4+2;});
-    }
+    if(data._notes)ls.push(data._notes);
+    if(ls.length){k.section("Notas del entreno","Uso interno");k.y+=1;ls.forEach(s=>k.para(s,{size:9.5}));}
   }
-  // ── Pie
-  const n=doc.getNumberOfPages();
-  for(let i=1;i<=n;i++){
-    doc.setPage(i);
-    doc.setDrawColor(...LINE);doc.setLineWidth(0.3);doc.line(M,286,W-M,286);
-    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(...GREY);
-    doc.text(`${realClub||"Kortline"} · ${t.name||""}`,M,291);
-    doc.text(isDay?"Los puntuales no cuentan en el % del equipo":`Verde: 90% o más · Ámbar: ${thr}-89% · Rojo: menos del ${thr}% · Las justificadas cuentan en el total`,W/2,291,{align:"center"});
-    doc.text(`Pág. ${i}/${n}`,W-M,291,{align:"right"});
-  }
-  const fn=(t.name||"equipo").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+  return k;
+  };
+  const k=_pdfBest(build);
+  if(d.dayCancel)return k.end(`${slug}_cancelado_${d.R.from}.pdf`,"📄 PDF listo · entreno cancelado");
   const suf=isDay?d.R.from:d.kind==="week"?"semana_"+d.R.from:d.kind==="month"?d.R.ym:"temporada";
-  doc.save(`${fn}_asistencia_${suf}${internal?"":"_familias"}.pdf`);
-  toast(`📄 PDF listo · ${_ATT_KIND_LABEL[d.kind].toLowerCase()}`);
-  return doc;
+  return k.end(`${slug}_asistencia_${suf}${internal?"":"_familias"}.pdf`,`📄 PDF listo · ${_ATT_KIND_LABEL[d.kind].toLowerCase()}`);
 }
 // Atajos de siempre (se mantienen los nombres: los usan botones y tests).
 function exportPDF(){return _attReportPDF(_attReportData(S.teamId,"season"),{internal:true});}
@@ -6170,41 +6240,26 @@ function _matchAggRows(){
   });
   return{matchList,rows};
 }
+const _PDF_STATS_KEY="T2, T3 y TL: canastas de 2, de 3 y tiros libres · RO y RD: rebote en ataque y en defensa · AST: asistencias · F y FR: faltas hechas y recibidas · ROB: robos · TAP: tapones · PER: pérdidas";
 function exportMatchesPDF(){
   if(typeof window.jspdf==="undefined"){toast("⚠️ PDF no disponible (cargando...)");return;}
-  const jsPDF=_safeJsPDF();
   const t=S.teams.find(x=>x.id===S.teamId);
   const{matchList,rows}=_matchAggRows();
   if(!rows.length){toast("⚠️ Sin partidos con estadísticas");return;}
-  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
-  doc.setFillColor(13,34,68);doc.rect(0,0,297,32,"F");
-  doc.setFillColor(240,99,24);doc.rect(0,28,297,4,"F");
-  doc.setFont("helvetica","bold");doc.setFontSize(20);doc.setTextColor(240,99,24);
-  doc.text(S.clubName,14,14);
-  doc.setFontSize(13);doc.setTextColor(240,244,255);
-  doc.text((t?.name||"")+" · Estadísticas de partidos",14,23);
-  doc.setFontSize(8);doc.setTextColor(122,156,200);
-  doc.text(`${matchList.length} partido${matchList.length===1?"":"s"}${_statsSeasonRange().label?" · "+_statsSeasonRange().label:""}${S.statsMonth?" · "+cap(fMonth(S.statsMonth)):""}`,283,10,{align:"right"});
-  doc.autoTable({
-    head:[["#","Jugador","PJ","MIN","PTS","PPP","T2%","T3%","TL%","RO","RD","AST","F","FR","ROB","TAP","PER","VAL"]],
-    body:rows.map(r=>[r.p.number!=null?r.p.number:"—",r.p.name,r.a.pj,r.avgMin,r.a.pts,r.ppp,_pctOrDash(r.t2pct,r.a.p2m+r.a.p2a),_pctOrDash(r.t3pct,r.a.p3m+r.a.p3a),_pctOrDash(r.tlpct,r.a.p1m+r.a.p1a),r.a.ro,r.a.rd,r.a.ast,r.a.foul,r.a.frecv,r.a.stl,r.a.blk,r.a.to,r.avgEff]),
-    startY:38,
-    styles:{fontSize:8,cellPadding:3,textColor:[240,244,255],fillColor:[12,24,41],font:"helvetica"},
-    headStyles:{fillColor:[13,34,68],textColor:[240,99,24],fontStyle:"bold",fontSize:8},
-    alternateRowStyles:{fillColor:[17,31,52]},
-    columnStyles:{0:{halign:"center"},1:{cellWidth:32}}
-  });
-  const pagesCount=doc.internal.getNumberOfPages();
-  for(let i=1;i<=pagesCount;i++){
-    doc.setPage(i);
-    doc.setFillColor(13,34,68);doc.rect(0,200,297,10,"F");
-    doc.setFontSize(7);doc.setTextColor(122,156,200);
-    doc.text(`${S.clubName} · Kortline App`,14,206);
-    doc.text(`Pág. ${i}/${pagesCount}`,283,206,{align:"right"});
-  }
-  const fn=(t?.name||"equipo").replace(/[^a-z0-9]/gi,"_").toLowerCase();
-  doc.save(`${fn}_partidos.pdf`);
-  toast("📄 PDF generado correctamente");
+  const C=PDFC,club=_pdfClub(),n=matchList.length,ct="center",cm=v=>String(v).replace(".",",");
+  const k=_pdfBest(q=>{
+  const k=_pdfKit({q,land:true,over:club||"Kortline",title:t?.name||"Equipo",lines:["Estadísticas de los jugadores en partidos"],color:t?.color,kind:"Partidos",period:S.statsMonth?cap(fMonth(S.statsMonth)):_statsSeasonRange().label||"Todos",period2:`${n} partido${n===1?"":"s"}`,foot:[club||"Kortline",t?.name||""].filter(Boolean).join(" · ")});
+  // Marcadores: nuestros puntos primero, sea en casa o fuera
+  const sc=matchList.map(m=>{const s=mScore(m);return s?(m.location==="away"?[s.a,s.h]:[s.h,s.a]):null;}).filter(Boolean);
+  if(sc.length){const av=i=>(sc.reduce((a,s)=>a+(+s[i]||0),0)/sc.length).toFixed(1).replace(".",","),w=sc.filter(s=>+s[0]>+s[1]).length,l=sc.filter(s=>+s[0]<+s[1]).length;
+    k.summary(undefined,"",[[String(n),n===1?"partido":"partidos"],[`${w} - ${l}`,"ganados y perdidos"],[av(0),"puntos a favor por partido"],[av(1),"puntos en contra por partido"]]);k.y-=5;}
+  const z={w:12.5,al:ct,zero:true},g=(c,s)=>({content:c,colSpan:s,styles:{halign:ct,fontSize:7.5,textColor:C.NAVY,lineWidth:0}});
+  const cols=[{h:"Nº",w:9,al:ct,mut:true},{h:"Nombre",bold:true},{h:"PJ",w:10,al:ct},{h:"Min",w:14,al:ct},{h:"PTS",w:12,al:ct,bold:true,fill:true},{h:"Media",w:14,al:ct,bold:true,fill:true},{h:"T2",...z},{h:"T3",...z},{h:"TL",...z},{h:"RO",...z},{h:"RD",...z},{h:"AST",...z},{h:"F",...z},{h:"FR",...z},{h:"ROB",...z},{h:"TAP",...z},{h:"PER",...z},{h:"VAL",w:14,al:ct,bold:true}];
+  k.table(cols,rows.map(r=>[r.p.number!=null?r.p.number:"—",r.p.name,r.a.pj,r.avgMin,r.a.pts,cm(r.ppp),_pctOrDash(r.t2pct,r.a.p2m+r.a.p2a),_pctOrDash(r.t3pct,r.a.p3m+r.a.p3a),_pctOrDash(r.tlpct,r.a.p1m+r.a.p1a),r.a.ro,r.a.rd,r.a.ast,r.a.foul,r.a.frecv,r.a.stl,r.a.blk,r.a.to,cm(r.avgEff)]),
+    {head:[[g("",4),g("Puntos",2),g("Acierto en tiro",3),g("Rebotes",2),g("",7)],cols.map(c=>c.h)],pad:1.6,gap:3});
+  k.para("PJ: partidos jugados · Min, Media y VAL (valoración): por partido. El resto, sumado. "+_PDF_STATS_KEY,{size:7.5,col:C.MUT});
+  return k;});
+  k.end(`${_pdfSlug(t?.name)}_partidos.pdf`,"📄 PDF generado correctamente");
 }
 function exportMatchesExcel(){
   if(typeof XLSX==="undefined"){toast("⚠️ Excel no disponible (cargando...)");return;}
@@ -6230,7 +6285,7 @@ function _teamKPIRows(k){
   const rows=[
     ["% de tiros de 3 sobre tiros de campo",k.fga>0?k.pct3ofFGA+"%":"—",k.p3att+" de "+k.fga+" tiros fueron triples ("+k.p3m+" anotados)"],
     ["Rebotes ofensivos",k.ro,"totales en "+k.totalMatches+" partido"+(k.totalMatches===1?"":"s")],
-    ["Puntos de 2ª oportunidad",k.secondChancePts,k.secondChanceCount+" rebote"+(k.secondChanceCount===1?"":"s")+" ofensivo"+(k.secondChanceCount===1?"":"s")+" seguido de tiro"],
+    ["Puntos de 2ª oportunidad",k.secondChancePts,k.secondChanceCount+" rebote"+(k.secondChanceCount===1?"":"s")+" ofensivo"+(k.secondChanceCount===1?"":"s")+" seguido"+(k.secondChanceCount===1?"":"s")+" de tiro"],
     ["Pérdidas",k.to,"total del equipo (aproximado, no distingue salida rápida)"],
   ];
   if(k.hasPlayTypeData){
@@ -6241,41 +6296,22 @@ function _teamKPIRows(k){
 }
 function exportTeamKPIsPDF(){
   if(typeof window.jspdf==="undefined"){toast("⚠️ PDF no disponible (cargando...)");return;}
-  const jsPDF=_safeJsPDF();
   const t=S.teams.find(x=>x.id===S.teamId);
   const matchList=_statsMatches(S.teamId);
   if(!matchList.length){toast("⚠️ Sin partidos con estadísticas");return;}
-  const k=computeTeamKPIs(matchList);
-  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
-  doc.setFillColor(13,34,68);doc.rect(0,0,210,32,"F");
-  doc.setFillColor(240,99,24);doc.rect(0,28,210,4,"F");
-  doc.setFont("helvetica","bold");doc.setFontSize(20);doc.setTextColor(240,99,24);
-  doc.text(S.clubName,14,14);
-  doc.setFontSize(13);doc.setTextColor(240,244,255);
-  doc.text((t?.name||"")+" · Estadísticas de equipo",14,23);
-  doc.setFontSize(8);doc.setTextColor(122,156,200);
-  doc.text(`${k.totalMatches} partido${k.totalMatches===1?"":"s"}${S.statsMonth?" · "+cap(fMonth(S.statsMonth)):""}`,196,10,{align:"right"});
-  doc.autoTable({
-    head:[["KPI","Valor","Detalle"]],
-    body:_teamKPIRows(k),
-    startY:38,
-    styles:{fontSize:10,cellPadding:4,textColor:[240,244,255],fillColor:[12,24,41],font:"helvetica"},
-    headStyles:{fillColor:[13,34,68],textColor:[240,99,24],fontStyle:"bold",fontSize:10},
-    alternateRowStyles:{fillColor:[17,31,52]},
-    columnStyles:{0:{cellWidth:60,fontStyle:"bold"},1:{cellWidth:24,halign:"center"}}
+  const k0=computeTeamKPIs(matchList),C=PDFC,club=_pdfClub();
+  const k=_pdfKit({over:club||"Kortline",title:t?.name||"Equipo",lines:["Cómo juega el equipo"],color:t?.color,kind:"Estadísticas de equipo",period:S.statsMonth?cap(fMonth(S.statsMonth)):_statsSeasonRange().label||"Todos los partidos",period2:`${k0.totalMatches} partido${k0.totalMatches===1?"":"s"}`,foot:[club||"Kortline",t?.name||""].filter(Boolean).join(" · ")}),doc=k.doc;
+  const w=(k.CW-6)/2,h=38;
+  _teamKPIRows(k0).forEach(([name,val,det],i)=>{
+    const x=k.M+(i%2)*(w+6),y=k.y+Math.floor(i/2)*(h+6);
+    doc.setDrawColor(...C.LINE);doc.setLineWidth(.35);doc.roundedRect(x,y,w,h,2.5,2.5,"S");
+    k.font(26,C.NAVY,true);doc.text(k.fit(String(val).replace(/^(\d+)\.(\d+)$/,"$1,$2"),w-12,26,16),x+6,y+14);
+    k.font(10,C.INK,true);doc.text(k.fit(name,w-12,10,8),x+6,y+22);
+    k.font(8.5,C.MUT);doc.text(doc.splitTextToSize(String(det),w-12).slice(0,2),x+6,y+27.5);
   });
-  if(!k.hasPlayTypeData){
-    const y=doc.lastAutoTable.finalY+10;
-    doc.setFontSize(9);doc.setTextColor(122,156,200);
-    doc.text("Puntos en transición y eficiencia de bloqueo directo requieren activar el toggle",14,y);
-    doc.text('"🎬 Tipo de jugada" al crear el partido — ningún partido de este período lo tenía.',14,y+5);
-  }
-  doc.setFillColor(13,34,68);doc.rect(0,287,210,10,"F");
-  doc.setFontSize(7);doc.setTextColor(122,156,200);
-  doc.text(`${S.clubName} · Kortline App`,14,293);
-  const fn=(t?.name||"equipo").replace(/[^a-z0-9]/gi,"_").toLowerCase();
-  doc.save(`${fn}_kpis_equipo.pdf`);
-  toast("📄 PDF generado correctamente");
+  k.y+=Math.ceil(_teamKPIRows(k0).length/2)*(h+6)+2;
+  if(!k0.hasPlayTypeData)k.para("Si activas «Tipo de jugada» al crear un partido, aquí saldrán también los puntos en transición y la eficacia del bloqueo directo.",{size:9,col:C.MUT});
+  k.end(`${_pdfSlug(t?.name)}_kpis_equipo.pdf`,"📄 PDF generado correctamente");
 }
 function exportTeamKPIsExcel(){
   if(typeof XLSX==="undefined"){toast("⚠️ Excel no disponible (cargando...)");return;}
@@ -17138,123 +17174,42 @@ function _copyMatchStats(){
 }
 function exportMatchStatsPDF(){
   if(typeof window.jspdf==="undefined"){toast("⚠️ PDF no disponible (cargando...)");return;}
-  const jsPDF=_safeJsPDF();
   const t=S.teams.find(x=>x.id===S.teamId);const m=mById(S.teamId,S.matchId);if(!t||!m)return;
-  const live=m.live||{};
+  const live=m.live||{},C=PDFC,club=_pdfClub(),rival=m.rival||"Rival";
   const nQ=m.quarters||4;const pL=nQ===4?"Q":"P";const otC=live.otCount||0;
   const otLabels=otC===1?["OT"]:Array.from({length:otC},(_,i)=>"OT"+(i+1));
   const qlabels=[...[...Array(nQ).keys()].map(i=>pL+(i+1)),...otLabels];
   const qs=(live.qScores||[]).map(s=>s||[0,0]);
   const ourT=qs.reduce((s,q)=>s+(q[0]||0),0),rivT=qs.reduce((s,q)=>s+(q[1]||0),0);
   const isWin=ourT>rivT,isDraw=ourT===rivT&&ourT>0;
-  const resLabel=isWin?"VICTORIA":isDraw?"EMPATE":"DERROTA";
-  const resRGB=isWin?[34,197,94]:isDraw?[245,158,11]:[239,68,68];
   const{rows,totals,hasRival,rivalRows,rivalTotals}=_matchStatsComputed(m);
-  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
-  const PAGE_W=297;
-  // ── Header band -- mismo lenguaje visual que el PDF de asistencia de
-  // temporada (exportPDF): banda azul marino + filete naranja del club.
-  doc.setFillColor(13,34,68);doc.rect(0,0,PAGE_W,34,"F");
-  doc.setFillColor(240,99,24);doc.rect(0,30,PAGE_W,4,"F");
-  doc.setFont("helvetica","bold");doc.setFontSize(20);doc.setTextColor(240,99,24);
-  doc.text(S.clubName||"Kortline",14,14);
-  doc.setFontSize(13);doc.setTextColor(240,244,255);
-  doc.text(`${t.name} vs ${m.rival||"Rival"}`,14,23);
-  doc.setFontSize(8);doc.setTextColor(122,156,200);
-  const dateLine=`${m.date?fd(m.date,true):"Sin fecha"}${m.time?" · "+m.time+"h":""}${m.venue?" · "+m.venue:""} · ${m.location==="home"?"🏠 Casa":m.location==="away"?"✈️ Fuera":"⚖️ Neutral"}`;
-  doc.text(dateLine,14,29);
-  doc.setFontSize(7.5);doc.setTextColor(122,156,200);
-  doc.text(`Generado: ${new Date().toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"})}`,PAGE_W-14,10,{align:"right"});
-  // ── Marcador grande + resultado por cuartos (fila 1, y=40..70)
-  const MARGIN=14,USABLE_W=PAGE_W-MARGIN*2;
-  const scoreBoxW=80;
-  doc.setFillColor(17,31,52);
-  doc.setDrawColor(resRGB[0],resRGB[1],resRGB[2]);doc.setLineWidth(0.8);
-  doc.roundedRect(MARGIN,40,scoreBoxW,30,3,3,"FD");
-  doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(resRGB[0],resRGB[1],resRGB[2]);
-  doc.text(resLabel,MARGIN+scoreBoxW/2,48,{align:"center"});
-  doc.setFontSize(22);doc.setTextColor(240,244,255);
-  doc.text(`${ourT} — ${rivT}`,MARGIN+scoreBoxW/2,61,{align:"center"});
-  // Los cuartos/prórrogas con dato se reparten en lo que queda de fila --
-  // ancho fijo de caja habría desbordado la página con varias prórrogas.
-  const qxStart=MARGIN+scoreBoxW+6;
   const playedQ=qs.slice(0,qlabels.length).map((q,i)=>({q,label:qlabels[i]||"OT"})).filter(x=>x.q[0]>0||x.q[1]>0);
-  if(playedQ.length){
-    const qGap=2,qAvail=PAGE_W-MARGIN-qxStart;
-    const qBoxW=Math.max(14,Math.min(26,(qAvail-(playedQ.length-1)*qGap)/playedQ.length));
-    playedQ.forEach((pq,i)=>{
-      const x=qxStart+i*(qBoxW+qGap);
-      doc.setFillColor(17,31,52);doc.roundedRect(x,40,qBoxW,30,3,3,"F");
-      doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(122,156,200);
-      doc.text(pq.label,x+qBoxW/2,48,{align:"center"});
-      doc.setFontSize(11);doc.setTextColor(240,244,255);
-      doc.text(`${pq.q[0]}–${pq.q[1]}`,x+qBoxW/2,60,{align:"center"});
-    });
-  }
-  // ── Tabla completa de estadísticas (todas las columnas -- "que salga todo")
-  // v3.0.0-dev.91 · B-MATCHPDF2: Mario pidió quitar "Destacados del partido"
-  // (máximo anotador/mejor +/-/mejor valoración) porque esos mismos datos ya
-  // se ven en la propia tabla (columnas PTS/+/-/EFF) -- repetirlos era ruido,
-  // no información nueva. Al quitar esa fila (y=74..104) la tabla sube justo
-  // debajo del marcador, dejando mucho más margen antes del pie de página
-  // para que el partido quepa en una sola página en el caso normal.
-  const head=[["#","Jugador","MIN","PTS","T2","T3","TL","eFG%","RO","RD","AST","F","FR","ROB","TAP","PER","+/-","EFF"]];
-  const body=rows.map(r=>[r.number!=null?r.number:"—",r.name,_fmtMin(r.minSec||0),r.pts,`${r.t2m}/${r.t2a}`,`${r.t3m}/${r.t3a}`,`${r.t1m}/${r.t1a}`,(r.t2a+r.t3a)>0?r.efg+"%":"—",r.ro,r.rd,r.ast,r.f,r.frecv,r.stl,r.blk,r.to,(r.pm>0?"+":"")+(r.pm||0),r.eff]);
-  body.push(["—","Totales","—",totals.pts,`${totals.t2m}/${totals.t2a}`,`${totals.t3m}/${totals.t3a}`,`${totals.t1m}/${totals.t1a}`,totals.efg+"%",totals.ro,totals.rd,totals.ast,totals.f,totals.frecv,totals.stl,totals.blk,totals.to,"—",totals.eff]);
-  doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(240,99,24);
-  doc.text("ESTADÍSTICAS DEL PARTIDO",14,80);
-  doc.autoTable({
-    head,body,startY:84,
-    styles:{fontSize:8,cellPadding:2.2,textColor:[240,244,255],fillColor:[12,24,41],font:"helvetica"},
-    headStyles:{fillColor:[13,34,68],textColor:[240,99,24],fontStyle:"bold",fontSize:8},
-    alternateRowStyles:{fillColor:[17,31,52]},
-    columnStyles:{0:{halign:"center",cellWidth:9},2:{halign:"center"},3:{halign:"center",fontStyle:"bold"},7:{halign:"center"},16:{halign:"center"},17:{halign:"center",fontStyle:"bold"}},
-    didParseCell(data){
-      if(data.row.index===body.length-1)data.cell.styles.fontStyle="bold";
-      if(!rows.length)return;
-      if(data.column.index===16&&data.section==="body"&&data.row.index<rows.length){
-        const v=rows[data.row.index].pm||0;
-        data.cell.styles.textColor=v>0?[34,197,94]:v<0?[239,68,68]:[122,156,200];
-      }
-    }
-  });
-  let afterY=doc.lastAutoTable.finalY+8;
-  // ── Estadísticas del rival individualizadas, si ese partido las registró
-  if(hasRival){
-    // Estimación real del alto que va a ocupar (cabecera + filas + totales)
-    // en vez de un umbral fijo -- así se aprovecha todo el margen ganado al
-    // quitar los Destacados, y solo salta de página si de verdad no entra.
-    const estRivalH=10+(rivalRows.length+1)*7.5;
-    if(afterY+estRivalH>195){doc.addPage("a4","landscape");afterY=14;}
-    doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(239,68,68);
-    doc.text(`ESTADÍSTICAS — ${(m.rival||"RIVAL").toUpperCase()}`,14,afterY);
-    const rHead=[["#","Jugador","PTS","T2","T3","TL","eFG%","RO","RD","AST","F","ROB","TAP","PER","EFF"]];
-    const rBody=rivalRows.map(r=>[r.number!=null?r.number:"—",r.name,r.pts,`${r.t2m}/${r.t2a}`,`${r.t3m}/${r.t3a}`,`${r.t1m}/${r.t1a}`,(r.t2a+r.t3a)>0?r.efg+"%":"—",r.ro,r.rd,r.ast,r.f,r.stl,r.blk,r.to,r.eff]);
-    rBody.push(["—","Totales",rivalTotals.pts,`${rivalTotals.t2m}/${rivalTotals.t2a}`,`${rivalTotals.t3m}/${rivalTotals.t3a}`,`${rivalTotals.t1m}/${rivalTotals.t1a}`,rivalTotals.efg+"%",rivalTotals.ro,rivalTotals.rd,rivalTotals.ast,rivalTotals.f,rivalTotals.stl,rivalTotals.blk,rivalTotals.to,rivalTotals.eff]);
-    doc.autoTable({
-      head:rHead,body:rBody,startY:afterY+4,
-      styles:{fontSize:8,cellPadding:2.6,textColor:[240,244,255],fillColor:[12,24,41],font:"helvetica"},
-      headStyles:{fillColor:[60,20,20],textColor:[239,68,68],fontStyle:"bold",fontSize:8},
-      alternateRowStyles:{fillColor:[17,31,52]},
-      columnStyles:{0:{halign:"center",cellWidth:9},2:{halign:"center",fontStyle:"bold"}},
-      didParseCell(data){if(data.row.index===rBody.length-1)data.cell.styles.fontStyle="bold";}
-    });
-  }
-  // ── Footer
-  const pagesCount=doc.internal.getNumberOfPages();
-  for(let i=1;i<=pagesCount;i++){
-    doc.setPage(i);
-    doc.setFillColor(13,34,68);doc.rect(0,200,PAGE_W,10,"F");
-    doc.setFontSize(7);doc.setTextColor(122,156,200);
-    doc.text(`${S.clubName||"Kortline"} · Kortline App`,14,206);
-    doc.text(`${t.name} vs ${m.rival||"Rival"}${m.date?" · "+fd(m.date,true):""}`,PAGE_W/2,206,{align:"center"});
-    doc.text(`Pág. ${i}/${pagesCount}`,PAGE_W-14,206,{align:"right"});
-  }
-  const fnTeam=(t.name||"equipo").replace(/[^a-z0-9]/gi,"_").toLowerCase();
-  const fnRival=(m.rival||"rival").replace(/[^a-z0-9]/gi,"_").toLowerCase();
-  const fnDate=m.date||td();
-  doc.save(`${fnTeam}_vs_${fnRival}_${fnDate}.pdf`);
-  toast("📄 PDF del partido generado");
+  const qw=Math.min(19,120/Math.max(1,playedQ.length)),rightW=Math.max(62,playedQ.length*qw);
+  // ── Cabecera con el marcador: nuestros puntos siempre primero
+  const k=_pdfBest(q=>{
+  const k=_pdfKit({q,land:true,over:[club||"Kortline",{home:"Partido en casa",away:"Partido fuera",neutral:"Pista neutral"}[m.location]||""].filter(Boolean).join(" · "),title:`${t.name} – ${rival}`,color:t.color,rightW,
+    lines:[[m.date?cap(fd(m.date,false)):"Sin fecha",m.time?m.time+" h":"",m.venue||""].filter(Boolean).join(" · ")],kind:"",period:m.date?fd(m.date,true):"",foot:[club||"Kortline",`${t.name} – ${rival}`].join(" · "),
+    head:k=>{const d=k.doc,x=k.W-k.M;
+      k.font(30,C.WHITE,true);const s=`${ourT} – ${rivT}`;d.text(s,x,18,{align:"right"});const sw=d.getTextWidth(s);
+      k.font(9,isWin?[110,231,160]:isDraw?[253,211,110]:[255,160,160],true);d.text(ourT||rivT?(isWin?"Victoria":isDraw?"Empate":"Derrota"):"Sin marcador",x-sw-4,17.6,{align:"right"});
+      playedQ.forEach((q,i)=>{const cx=x-(playedQ.length-i-.5)*qw;k.font(7.5,[200,213,233]);d.text(q.label,cx,25.5,{align:"center"});k.font(9.5,C.WHITE,true);d.text(`${q.q[0]}–${q.q[1]}`,cx,30.3,{align:"center"});});}});
+  // Con el rival apuntado, las filas se ajustan para que todo quepa en una hoja
+  const nRows=rows.length+1+(hasRival?rivalRows.length+1:0),free=k.bottom-k.y-(hasRival?50:29),pad=Math.max(.5,Math.min(1.7,(free/nRows-3.1)/2)),size=pad<.9?8:8.5,ct="center";
+  const sh=(a,b)=>b?`${a}/${b}`:"—",z={w:13,al:ct,zero:true},g=(c,s)=>({content:c,colSpan:s,styles:{halign:ct,fontSize:7.5,textColor:C.NAVY,lineWidth:0}});
+  const pmC=v=>{const n=parseInt(v,10);return n>0?C.GOOD:n<0?C.BAD:C.GREY;};
+  const block=(title,R,T,ours)=>{
+    k.section(title,"",30);k.y-=2;
+    const cols=[{h:"Nº",w:9,al:ct,mut:true},{h:"Nombre",bold:true},...(ours?[{h:"Min",w:14,al:ct}]:[]),{h:"PTS",w:13,al:ct,bold:true,fill:true},{h:"T2",w:15,al:ct,zero:true},{h:"T3",w:15,al:ct,zero:true},{h:"TL",w:15,al:ct,zero:true},{h:"eFG%",w:14,al:ct,zero:true},{h:"RO",...z},{h:"RD",...z},{h:"AST",...z},{h:"F",...z},...(ours?[{h:"FR",...z}]:[]),{h:"ROB",...z},{h:"TAP",...z},{h:"PER",...z},...(ours?[{h:"+/-",w:13,al:ct,bold:true,col:pmC}]:[]),{h:"VAL",w:13,al:ct,bold:true}];
+    const line=(r,tot)=>[tot?"":r.number!=null?r.number:"—",tot?"Total":r.name,...(ours?[tot?"":_fmtMin(r.minSec||0)]:[]),r.pts,sh(r.t2m,r.t2a),sh(r.t3m,r.t3a),sh(r.t1m,r.t1a),r.t2a+r.t3a>0?r.efg+"%":"—",r.ro,r.rd,r.ast,r.f,...(ours?[r.frecv]:[]),r.stl,r.blk,r.to,...(ours?[tot?"":(r.pm>0?"+":"")+(r.pm||0)]:[]),r.eff];
+    k.table(cols,R.map(r=>line(r)),{head:[[g("",ours?3:2),g("",1),g("Anotados / tirados",3),g("",1),g("Rebotes",2),g("",ours?8:6)],cols.map(c=>c.h)],foot:line(T,true),size,headSize:7.5,pad,gap:4});
+  };
+  if(rows.length)block(t.name,rows,totals,true);
+  else{k.section(t.name);k.para("En este partido no se apuntaron estadísticas de jugadores.",{col:C.MUT});}
+  if(hasRival)block(rival,rivalRows,rivalTotals,false);
+  if(rows.length||hasRival)k.para(_PDF_STATS_KEY+" · eFG%: acierto en tiro contando el valor del triple · +/-: diferencia de puntos con el jugador en pista · VAL: valoración",{size:7,col:C.MUT,gap:0});
+  return k;});
+  const fnTeam=_pdfSlug(t.name),fnRival=_pdfSlug(m.rival,"rival"),fnDate=m.date||td();
+  k.end(`${fnTeam}_vs_${fnRival}_${fnDate}.pdf`,"📄 PDF del partido generado");
 }
 function matchSummaryScreen(){
   const t=S.teams.find(x=>x.id===S.teamId);

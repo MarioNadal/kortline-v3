@@ -65,7 +65,7 @@ async function run() {
     r.assert(!err && doc, `PDF ${k} (${internal ? "interno" : "familias"}) se genera${err ? ": " + err.message : ""}`);
     if (doc) {
       const out = doc.output();
-      r.assert(out.includes("PUNTUALES") && out.includes("Gema Puntual"), `PDF ${k}: sección de puntuales`);
+      r.assert(out.includes("Puntuales") && out.includes("Gema Puntual"), `PDF ${k}: sección de puntuales`);
       r.assert(internal || !out.includes("Nota interna secreta"), `PDF ${k}: familias sin notas internas`);
     }
   }));

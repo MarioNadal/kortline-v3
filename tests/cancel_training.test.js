@@ -51,7 +51,7 @@ async function run() {
   try { doc = win._attReportPDF(win._attReportData("t1", "day", "2026-11-04"), {}); } catch (e) { err = e; }
   r.assert(!err && doc && doc.output().includes("Entrenamiento cancelado"), "PDF del día cancelado" + (err ? ": " + err.message : ""));
   try { doc = win._attReportPDF(md, {}); } catch (e) { err = e; }
-  r.assert(!err && doc.output().includes("ENTRENOS CANCELADOS"), "PDF del mes con su sección de cancelados");
+  r.assert(!err && doc.output().includes("Entrenos cancelados"), "PDF del mes con su sección de cancelados");
 
   // ── Pantallas ──
   S.date = "2026-11-04"; S.attOpt = false; S.screen = "att"; win.render();
