@@ -683,8 +683,7 @@ body.ro-mode :is([onclick*="cycleAtt("],[onclick*="_mdCycleAtt("],[onclick*="_co
 
 /* ── 1) Legibilidad ───────────────────────────────────────────── */
 :root{
-  --td:#a3bbdb;--tm:#8fabd1;--orange:#ff7a33;--orange2:#b83808;
-  --orangeG:linear-gradient(135deg,#c94a0a,#a93206);
+  --tm:#6b8aaf;
   --nav-w:236px;
 }
 .slbl,.fl,.chart-title,.stg-sec-title{font-size:12px;letter-spacing:.6px;}
@@ -693,8 +692,7 @@ body.ro-mode :is([onclick*="cycleAtt("],[onclick*="_mdCycleAtt("],[onclick*="_co
 .nb .ni svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 .bbtn{width:44px;height:44px;}
 .ptab{min-height:36px;}
-.btn-d{color:#fca5a5;}
-::placeholder{color:#8fabd1;opacity:1;}
+::placeholder{color:#6b8aaf;opacity:1;}
 :focus-visible{outline:3px solid #ffb38a;outline-offset:2px;}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}}
 
@@ -728,7 +726,7 @@ body.ro-mode :is([onclick*="cycleAtt("],[onclick*="_mdCycleAtt("],[onclick*="_co
   body:not(.in-live) .nav{top:0;bottom:0;left:0;right:auto;transform:none;width:var(--nav-w);max-width:none;height:100vh;height:100dvh;flex-direction:column;gap:4px;padding:20px 14px;border:0;border-right:1px solid var(--border);border-radius:0;background:#0a1526;}
   body:not(.in-live) .nb{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;border-radius:10px;font-size:15px;font-weight:600;min-height:46px;}
   body:not(.in-live) .nb:hover{background:var(--s2);color:var(--tx);}
-  body:not(.in-live) .nb.on{background:rgba(255,122,51,.14);color:var(--orange);}
+  body:not(.in-live) .nb.on{background:rgba(240,99,24,.14);color:var(--orange);}
   body:not(.in-live) .nav-brand{display:flex;align-items:center;gap:12px;padding:2px 6px 20px;min-width:0;}
   body:not(.in-live) .nav-brand b{font-family:var(--font-d);font-weight:800;font-size:19px;line-height:1.1;overflow-wrap:anywhere;}
   body:not(.in-live) .nav-foot{display:block;margin-top:auto;}
@@ -772,14 +770,14 @@ button.row{cursor:pointer;}button.row:hover{background:var(--s2);}
 .bars .hi i{background:var(--orange);}
 .bars em{font-style:normal;font-weight:700;color:var(--tx);font-variant-numeric:tabular-nums;}
 .lnk{background:none;border:0;color:#9cc3ff;font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 4px;min-height:44px;}
-.quick-all{width:100%;margin-bottom:8px;padding:13px;border-radius:10px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.12);color:#4ade80;font-weight:800;font-size:15px;cursor:pointer;min-height:48px;font-family:var(--font-b);}
+.quick-all{width:100%;margin-bottom:8px;padding:13px;border-radius:10px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.12);color:#22c55e;font-weight:800;font-size:15px;cursor:pointer;min-height:48px;font-family:var(--font-b);}
 .tl-grid>.tl-divider,.tl-grid>.tl-now{grid-column:1/-1;}
 .tl-grid>.tl-row>div{margin-bottom:12px;}
 .stat-row{flex-wrap:wrap;}
 @media (min-width:960px){.stats-cards-grid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr));}}
 .score-picker-btn{min-width:36px;min-height:34px;}
 .schedule-chip,.chart-legend-item,.just-pill,.wiz-tab,.season-sl{font-size:12px;}
-.result-pill.L{color:#f87171;}
+.result-pill.L{color:#ef4444;}
 </style>
 </head>
 <body>
@@ -914,7 +912,7 @@ function openClockRewindModal(){
     <div style="font-family:var(--font-d);font-weight:900;font-size:18px;color:var(--tx);margin-bottom:4px">⏪ Ajustar reloj</div>
     <div style="font-size:12px;color:var(--td);margin-bottom:16px">Tiempo actual: <b>${_fmtClock(cur)}</b> · Elige cuánto quieres añadir</div>
     ${opts.map(o=>`<button onclick="document.getElementById('m-clockrewind').remove();_confirmClockRewind(${o.s})" style="${btnStyle(o.s)}"><span>${o.lbl}</span><span style="font-size:12px;color:var(--td)">${_fmtClock(Math.min(cur+o.s,(m.live.clockMins||10)*60))}</span></button>`).join("")}
-    <button onclick="document.getElementById('m-clockrewind').remove();_confirmClockReset()" style="width:100%;padding:13px;border-radius:9px;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.1);color:#f87171;cursor:pointer;font-size:15px;font-weight:700;margin-bottom:8px">↺ Reiniciar cuarto completo</button>
+    <button onclick="document.getElementById('m-clockrewind').remove();_confirmClockReset()" style="width:100%;padding:13px;border-radius:9px;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.1);color:#ef4444;cursor:pointer;font-size:15px;font-weight:700;margin-bottom:8px">↺ Reiniciar cuarto completo</button>
     <button onclick="document.getElementById('m-clockrewind').remove()" style="width:100%;padding:12px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--td);cursor:pointer;font-size:14px;font-weight:600">Cancelar</button>
   </div>`;
   document.body.appendChild(el);
@@ -944,7 +942,7 @@ function _confirmClockReset(){
   el.innerHTML=`<div style="background:var(--s);border:2px solid #ef4444;border-radius:14px;padding:22px 18px;width:100%;max-width:320px;text-align:center">
     <div style="font-size:32px;margin-bottom:8px">↺</div>
     <div style="font-family:var(--font-d);font-weight:900;font-size:17px;color:var(--tx);margin-bottom:6px">¿Reiniciar cuarto?</div>
-    <div style="font-size:13px;color:var(--td);margin-bottom:18px">El reloj volverá a <b style="color:#f87171">${mins}:00</b></div>
+    <div style="font-size:13px;color:var(--td);margin-bottom:18px">El reloj volverá a <b style="color:#ef4444">${mins}:00</b></div>
     <button onclick="document.getElementById('m-clockrewindconfirm').remove();resetClock()" style="width:100%;padding:13px;border-radius:9px;border:none;background:#ef4444;color:#fff;cursor:pointer;font-size:15px;font-weight:800;margin-bottom:8px">Sí, reiniciar</button>
     <button onclick="document.getElementById('m-clockrewindconfirm').remove()" style="width:100%;padding:12px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--td);cursor:pointer;font-size:14px;font-weight:600">Cancelar</button>
   </div>`;
@@ -1632,7 +1630,7 @@ async function _exportShotMapPNG(){
     URL.revokeObjectURL(url);
     const pngUrl=canvas.toDataURL("image/png");
     const safeName=t.name.replace(/[^a-zA-Z0-9]+/g,"-").toLowerCase();
-    const fname=`kortline-tiros-${safeName}-${new Date().toISOString().slice(0,10)}.png`;
+    const fname=`kortline-tiros-${safeName}-${td()}.png`;
     // Si Web Share API soporta archivos, intentarlo (móvil)
     if(navigator.canShare){
       try{
@@ -2337,7 +2335,6 @@ function _resumeFromTm(){
   render();_clockAlert("▶ ¡A jugar!",1500);
 }
 // Texto oscuro o claro según el fondo, para que siempre se lea.
-function _ink(c){ const m=/^#([0-9a-f]{6})$/i.exec(c||"");if(!m)return"#fff";const f=i=>{const v=parseInt(m[1].substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);},L=.2126*f(0)+.7152*f(2)+.0722*f(4);return 1.05/(L+.05)>=(L+.05)/.055?"#fff":"#07101f"; }
 const DAYSF=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
 const CATEGORIES=["Escuela","Benjamín","Alevín","Infantil","Cadete","Junior","Senior","3x3","Otro"];
 // v3.0.0-dev.59 · B-GUEST5: género real del equipo (antes solo iba suelto en
@@ -2444,7 +2441,9 @@ let shareOpen={parents:true,internal:false};
 /* ═══════════════════════════════════════
    UTILS
 ═══════════════════════════════════════ */
-function td(){return new Date().toISOString().split("T")[0];}
+// Hoy en la hora del móvil. Con toISOString() (hora universal), de 00:00 a 1:00
+// (2:00 en verano) la app seguía en el día anterior.
+function td(){const d=new Date(),p=v=>String(v).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
 function todayIdx(){const d=new Date().getDay();return d===0?6:d-1;}
 // v3.0.0-dev.98 · B-HOY3: igual que todayIdx() pero para una fecha CUALQUIERA
 // (día de la semana, 0=lunes..6=domingo) -- necesario para que "Hoy" pueda
@@ -2838,11 +2837,11 @@ function _clubData(){
   return{teams,rows,low,streaks,avg:n?pc(a,n):null,weeks,missing,done:_expectedLists(teams,from,to),from,to,
     players:teams.reduce((c,t)=>c+pl(t.id).filter(p=>!_isPuntual(p)).length,0),thr:S.cfg.riskThreshold||75};
 }
-function _pctCol(v){ const thr=S.cfg.riskThreshold||75;return v==null?"var(--td)":v>=Math.max(90,thr)?"#4ade80":v>=thr?"#fbbf24":"#f87171"; }
+function _pctCol(v){ const thr=S.cfg.riskThreshold||75;return v==null?"var(--td)":v>=Math.max(90,thr)?"#22c55e":v>=thr?"#f59e0b":"#ef4444"; }
 function _trendHtml(r){
   if(r.month==null||r.prev==null)return"";
   const d=r.month-r.prev;
-  return d===0?"Igual que el mes pasado":`<span style="color:${d>0?"#4ade80":"#f87171"}">${d>0?"↑":"↓"} ${Math.abs(d)}</span> puntos frente al mes pasado`;
+  return d===0?"Igual que el mes pasado":`<span style="color:${d>0?"#22c55e":"#ef4444"}">${d>0?"↑":"↓"} ${Math.abs(d)}</span> puntos frente al mes pasado`;
 }
 function clubScreen(){
   if(!_isCoord()){S.screen="equipos";return equiposScreen();}
@@ -2853,10 +2852,10 @@ function clubScreen(){
   const more=(arr,key,n)=>arr.length>n&&S._clubAll!==key?`<button class="row" onclick="S._clubAll='${key}';render()"><span class="gr t" style="color:#9cc3ff">Ver los ${arr.length}</span></button>`:"";
   const miss=d.missing.length?`<div class="card">${lim(d.missing,"miss",6).map(m=>`<div class="row"><i class="dot" style="background:${m.t.color}"></i><div class="gr"><div class="t">${esc(m.t.name)}</div><div class="s">${esc(cap(fd(m.date,true)))}${m.time?" · "+esc(m.time):""} · ${esc(_coachNames(m.t))}</div></div><button class="btn-s" style="width:auto;margin:0;padding:10px 14px;font-size:14px" onclick="${openAtt(m.tid,m.date)}">${_canEditTeam(m.tid)?"Pasar lista":"Ver"}</button></div>`).join("")}${more(d.missing,"miss",6)}</div>
     <button class="lnk" onclick="shareMissing()">Avisar a los entrenadores</button>`
-    :`<div class="ok-box"><span aria-hidden="true" style="color:#4ade80;font-weight:800;font-size:22px">✓</span><div>${all?"Todas las listas están pasadas.":"Todavía no tocaba pasar ninguna lista."}</div></div>`;
+    :`<div class="ok-box"><span aria-hidden="true" style="color:#22c55e;font-weight:800;font-size:22px">✓</span><div>${all?"Todas las listas están pasadas.":"Todavía no tocaba pasar ninguna lista."}</div></div>`;
   const pRow=(x,val,col,sub)=>`<button class="row" onclick="navTo('stats',{teamId:'${x.t.id}',statsView:'table'})"><i class="dot" style="background:${x.t.color}"></i><div class="gr"><div class="t">${esc(x.p.name)}</div><div class="s">${sub}</div></div><span class="v" style="color:${col}">${val}</span></button>`;
   const low=d.low.length?`<div class="card">${lim(d.low,"low",6).map(x=>pRow(x,x.pct!=null?x.pct+"%":"—",_pctCol(x.pct),`${esc(x.t.name)} · ha venido a ${x.att} de ${x.tot}`)).join("")}${more(d.low,"low",6)}</div>`:`<div class="ok-box">Nadie está por debajo del ${d.thr}%.</div>`;
-  const str=d.streaks.length?`<div class="card">${lim(d.streaks,"str",5).map(x=>pRow(x,x.streak,"#fbbf24",`${esc(x.t.name)} · faltas seguidas`)).join("")}${more(d.streaks,"str",5)}</div>`:`<div class="ok-box">Nadie acumula dos faltas seguidas.</div>`;
+  const str=d.streaks.length?`<div class="card">${lim(d.streaks,"str",5).map(x=>pRow(x,x.streak,"#f59e0b",`${esc(x.t.name)} · faltas seguidas`)).join("")}${more(d.streaks,"str",5)}</div>`:`<div class="ok-box">Nadie acumula dos faltas seguidas.</div>`;
   const teams=`<div class="card">${[...d.rows].sort((a,b)=>(b.avg??-1)-(a.avg??-1)).map(r=>`<button class="row" onclick="go('team','${r.t.id}')"><i class="dot" style="background:${r.t.color}"></i><div class="gr"><div class="t">${esc(r.t.name)}</div><div class="s">${[esc(_coachNames(r.t)),r.n+" entreno"+(r.n===1?"":"s"),_trendHtml(r)].filter(Boolean).join(" · ")}</div></div><span class="v" style="color:${_pctCol(r.avg)}">${r.avg!=null?r.avg+"%":"—"}</span></button>`).join("")}</div>`;
   const hasW=d.weeks.some(w=>w.pct!=null);
   const wk=hasW?`<section class="sec"><div class="sec-h"><h2>Asistencia por semana</h2><span>últimas 8</span></div><div class="card" style="padding:12px 16px"><div class="bars">${d.weeks.map((w,i)=>`<div class="${i===7?"hi":""}" title="Semana del ${_fdDM(w.from)}"><em>${w.pct!=null?w.pct:"–"}</em><i style="height:${w.pct!=null?Math.max(2,w.pct*.72):2}%"></i><span>${_fdDM(w.from)}</span></div>`).join("")}</div></div></section>`:"";
@@ -2867,7 +2866,7 @@ function clubScreen(){
     <div class="kt">
       <div><b style="color:${_pctCol(d.avg)}">${d.avg!=null?d.avg+"%":"—"}</b><span>asistencia del club</span></div>
       <div><b>${all?d.done+" de "+all:"—"}</b><span>listas pasadas ${last?"la semana pasada":"esta semana"}</span></div>
-      <div><b style="color:${d.low.length?"#f87171":"var(--tx)"}">${d.low.length}</b><span>por debajo del ${d.thr}%</span></div>
+      <div><b style="color:${d.low.length?"#ef4444":"var(--tx)"}">${d.low.length}</b><span>por debajo del ${d.thr}%</span></div>
       <div><b>${d.players}</b><span>jugadores en ${d.teams.length} equipos</span></div>
     </div>
     <div class="cols2"><div>
@@ -2968,7 +2967,7 @@ const CLUB_AUTH_EMAIL = "club-cbjaca@kortline.app";
 // pesar de decenas de cambios reales -- ahora vive en UNA sola constante que
 // hay que bumpear junto con CACHE_VERSION (sw.js) en cada release, para que
 // no se vuelvan a desincronizar.
-const APP_VERSION = "3.0.0-dev.139";
+const APP_VERSION = "3.0.0-dev.140";
 
 let _cloudEnabled = false;   // true solo si FIREBASE_CONFIG está rellenado
 let _fbReady = false;        // true tras resolver el estado de auth inicial
@@ -4047,8 +4046,8 @@ function showFebRiskInfo(){
         <div class="mtitle" style="text-align:center">Mínimo de asistencia</div>
     <div style="font-size:13px;color:var(--td);line-height:1.7;margin:12px 0 16px">
       <p style="margin-bottom:10px">Es el mínimo que pone <b style="color:var(--tx)">vuestro club</b>. Ahora está en el <b style="color:var(--orange)">${thr}%</b> y se cambia en Ajustes.</p>
-      <p style="margin-bottom:10px">Los jugadores que estén <b style="color:#f87171">por debajo del ${thr}%</b> de asistencia aparecen marcados en rojo.</p>
-      <p>Los jugadores <b style="color:#a3bbdb">lesionados</b> que ya estaban en riesgo al lesionarse también se cuentan, para que el entrenador no los pierda de vista.</p>
+      <p style="margin-bottom:10px">Los jugadores que estén <b style="color:#ef4444">por debajo del ${thr}%</b> de asistencia aparecen marcados en rojo.</p>
+      <p>Los jugadores <b style="color:#7a9cc8">lesionados</b> que ya estaban en riesgo al lesionarse también se cuentan, para que el entrenador no los pierda de vista.</p>
     </div>
     <div style="background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px">
       <div style="font-size:12px;font-weight:700;color:var(--td);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Leyenda de colores</div>
@@ -4062,7 +4061,7 @@ function showFebRiskInfo(){
     <div style="background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px">
       <div style="font-size:12px;font-weight:700;color:var(--td);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Barra de cada jugador</div>
       <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin-bottom:8px"><div style="width:65%;background:#22c55e"></div><div style="width:20%;background:#9ca3af"></div><div style="width:15%;background:#ef4444"></div></div>
-      <div style="font-size:12px;color:var(--td);line-height:1.6"><b style="color:#22c55e">Verde</b>: vino (también tarde) · <b style="color:#9ca3af">Gris</b>: falta justificada · <b style="color:#f87171">Rojo</b>: falta sin justificar. La raya marca el ${thr}%. Las justificadas <b style="color:var(--tx)">también cuentan como no venir</b> para el ${thr}%, pero así se ve por qué alguien no llega.</div>
+      <div style="font-size:12px;color:var(--td);line-height:1.6"><b style="color:#22c55e">Verde</b>: vino (también tarde) · <b style="color:#9ca3af">Gris</b>: falta justificada · <b style="color:#ef4444">Rojo</b>: falta sin justificar. La raya marca el ${thr}%. Las justificadas <b style="color:var(--tx)">también cuentan como no venir</b> para el ${thr}%, pero así se ve por qué alguien no llega.</div>
     </div>
     <button class="btn-s" onclick="document.getElementById('m-feb-info').remove()">Entendido</button>
   </div>`;
@@ -4278,13 +4277,13 @@ function _cancelCardHtml(tid,date,c,opts){
   opts=opts||{};const ro=_isReadOnlyTeam(tid);
   const ot=_cxlType(opts.optType),otArg=ot?`'${ot}'`:"false",what=_cxlWhat(ot);
   return`<div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.3);border-radius:12px;padding:14px;margin-bottom:12px">
-    <div style="font-weight:900;font-size:16px;color:#f87171;margin-bottom:4px">🚫 ${what} cancelado</div>
+    <div style="font-weight:900;font-size:16px;color:#ef4444;margin-bottom:4px">🚫 ${what} cancelado</div>
     <div style="font-size:14px;color:var(--tx)">${esc(_cancelReasonText(c))}</div>
     <div style="font-size:12px;color:var(--tm);margin-top:4px">${ot?"No cuenta en los opcionales de nadie.":"No cuenta en la asistencia de nadie."}</div>
     <div style="display:flex;gap:8px;margin-top:10px">
       ${opts.open?`<button onclick="navTo('att',{teamId:'${tid}',date:'${date}',attOpt:${otArg}})" style="flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--td);font-weight:700;cursor:pointer">Ver</button>`:""}
       ${!ro&&!opts.open?`<button onclick="undoCancelTraining('${tid}','${date}',${otArg})" style="flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--td);font-weight:700;cursor:pointer">↩️ Deshacer: sí hay entreno</button>`:""}
-      <button onclick="S.teamId='${tid}';navTo('share',{date:'${date}',attOpt:${otArg}})" style="flex:1;padding:10px;border-radius:9px;border:none;background:linear-gradient(135deg,#128c7e,#0b6e63);color:white;font-weight:800;cursor:pointer">📤 Avisar</button>
+      <button onclick="S.teamId='${tid}';navTo('share',{date:'${date}',attOpt:${otArg}})" style="flex:1;padding:10px;border-radius:9px;border:none;background:linear-gradient(135deg,#25d366,#128c7e);color:white;font-weight:800;cursor:pointer">📤 Avisar</button>
     </div>
   </div>`;
 }
@@ -4752,7 +4751,7 @@ function _febBarHtml(p,thr,noData){
   const why=below?`<div class="feb-why" style="font-size:12px;color:var(--td);margin:-4px 0 10px;display:flex;gap:10px;flex-wrap:wrap">
       <span><b style="color:#22c55e">${att}</b> vino</span>
       <span><b style="color:#9ca3af">${ex}</b> justificada${ex===1?"":"s"}</span>
-      <span><b style="color:#f87171">${ab}</b> sin justificar</span>
+      <span><b style="color:#ef4444">${ab}</b> sin justificar</span>
       <span>de ${tot} · mínimo ${thr}%</span></div>`:"";
   return`<div class="feb-bar" style="position:relative;height:8px;background:var(--s3);border-radius:4px;overflow:hidden;display:flex;margin-bottom:10px">${seg(att,"#22c55e","Vino: "+att)}${seg(ex,"#9ca3af","Justificadas: "+ex)}${seg(ab,"#ef4444","Sin justificar: "+ab)}<div title="Mínimo ${thr}%" style="position:absolute;top:0;bottom:0;left:${thr}%;width:2px;background:var(--tx);opacity:.7"></div></div>${why}`;
 }
@@ -5466,7 +5465,7 @@ function openPublicScoreModal(){
         <button class="btn-copy" style="flex:1;margin:0" onclick="_copyToClipboard(${esc(JSON.stringify(url))})">📋 Copiar enlace</button>
       </div>
       <a class="btn-s" href="${esc(url)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">👀 Verlo como las familias</a>
-      <button class="btn-s" onclick="stopPublicScore()" style="color:#f87171">⏹ Dejar de compartir</button>`
+      <button class="btn-s" onclick="stopPublicScore()" style="color:#ef4444">⏹ Dejar de compartir</button>`
     :`${_canEditTeam(S.teamId)?`<button class="btn-p" onclick="startPublicScore()">📡 Crear enlace</button>`:`<div style="font-size:13px;color:var(--td)">El entrenador que lleva el partido aún no ha compartido el marcador.</div>`}`}
     <button class="btn-s" onclick="document.getElementById('m-public-score').remove()" style="margin-top:6px">Cerrar</button>
   </div>`;
@@ -6800,7 +6799,7 @@ function hoy(){
     const nQ=m.quarters||4;const pL=nQ===4?"Q":"P";
     const curQ=live.q||1;
     const statusBadge=inProgress
-      ?`<span style="background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.4);border-radius:10px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap">🔴 EN JUEGO</span>`
+      ?`<span style="background:rgba(239,68,68,.2);color:#ef4444;border:1px solid rgba(239,68,68,.4);border-radius:10px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap">🔴 EN JUEGO</span>`
       :`<span style="background:rgba(249,115,22,.12);color:var(--orange);border:1px solid rgba(249,115,22,.3);border-radius:10px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap">Pendiente</span>`;
     const locIcon=m.location==="away"?"🔴 Visitante":m.location==="neutral"?"⚪ Neutro":"🟢 Casa";
     const coaches=(t.coaches||[]).filter(Boolean);
@@ -6902,12 +6901,12 @@ function hoy(){
         </div>
         ${done?`<div class="hoy-stats" style="display:flex;gap:8px;margin-bottom:10px">
           <div class="hoy-stat hoy-stat-main" style="flex:1.4;background:var(--s2);border-radius:8px;padding:8px;text-align:center"><div style="font-weight:900;font-size:20px;color:#22c55e">${pct}%</div><div style="font-size:12px;color:var(--td)">Asistencia</div></div>
-          ${[["✓",pr,"#22c55e","Pres"],["✗",ab,"#f87171","Aus"],["⏱",la,"#f59e0b","Tard"],["◎",ex,"#9aa6b8","Just"]].map(([ic,v,col,l])=>`<div class="hoy-stat" style="flex:1;background:var(--s2);border-radius:8px;padding:8px;text-align:center"><div style="font-weight:900;font-size:16px;color:${col}">${v}</div><div style="font-size:12px;color:var(--td)">${l}</div></div>`).join("")}
+          ${[["✓",pr,"#22c55e","Pres"],["✗",ab,"#ef4444","Aus"],["⏱",la,"#f59e0b","Tard"],["◎",ex,"#6b7280","Just"]].map(([ic,v,col,l])=>`<div class="hoy-stat" style="flex:1;background:var(--s2);border-radius:8px;padding:8px;text-align:center"><div style="font-weight:900;font-size:16px;color:${col}">${v}</div><div style="font-size:12px;color:var(--td)">${l}</div></div>`).join("")}
         </div>`:""}
         ${!done&&players.length&&!_isReadOnlyTeam(t.id)?`<button class="quick-all" onclick="quickAllPresent('${t.id}','${today}')">✓ Han venido todos</button>`:""}
         <div style="display:flex;gap:8px">
           <button onclick="navTo('att',{teamId:'${t.id}',date:'${today}',attOpt:false})" style="flex:1;padding:11px;border-radius:9px;border:none;font-weight:800;font-size:14px;cursor:pointer;background:${(done||_isReadOnlyTeam(t.id))?"var(--s2)":"var(--orangeG)"};color:${(done||_isReadOnlyTeam(t.id))?"var(--td)":"white"}">${_isReadOnlyTeam(t.id)?"👁 Ver asistencia":done?"✏️ Editar lista":"📋 Pasar lista"}</button>
-          ${done?`<button onclick="S.teamId='${t.id}';navTo('share',{date:'${today}',attOpt:false})" style="width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#128c7e,#0b6e63);border:none;cursor:pointer;font-size:20px">📤</button>`:""}
+          ${done?`<button onclick="S.teamId='${t.id}';navTo('share',{date:'${today}',attOpt:false})" style="width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:20px">📤</button>`:""}
           ${!done&&!_isReadOnlyTeam(t.id)?`<button onclick="openCancelTrainingModal('${t.id}','${today}')" title="Cancelar entreno" aria-label="Cancelar entreno" style="width:46px;height:46px;border-radius:9px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);cursor:pointer;font-size:18px">🚫</button>`:""}
         </div>
       </div>
@@ -6937,7 +6936,7 @@ function hoy(){
     if(_cxlO)return`<div style="background:var(--s);border:1px solid rgba(239,68,68,.3);border-radius:14px;margin-bottom:12px;overflow:hidden">
       <div style="height:4px;background:#a855f7"></div>
       <div style="padding:14px 14px 2px">
-        <div style="font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#c084fc;margin-bottom:3px">${type==="tecnificacion"?"🎯 TECNIFICACIÓN":"🙋 VOLUNTARIO"}</div>
+        <div style="font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#a855f7;margin-bottom:3px">${type==="tecnificacion"?"🎯 TECNIFICACIÓN":"🙋 VOLUNTARIO"}</div>
         <div style="font-weight:900;font-size:18px;margin-bottom:8px">${esc(t.name)}${time?`<span style="font-size:12px;color:var(--td);font-weight:400"> · <s>🕐 ${esc(time)}h</s></span>`:""}</div>
         ${_cancelCardHtml(t.id,today,_cxlO,{open:true,optType:type})}
       </div>
@@ -6964,25 +6963,25 @@ function hoy(){
       <div style="padding:14px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px">
           <div>
-            <div style="font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#c084fc;margin-bottom:3px">${optLabel}</div>
+            <div style="font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#a855f7;margin-bottom:3px">${optLabel}</div>
             <div style="font-weight:900;font-size:18px">${esc(t.name)}</div>
             <div style="font-size:12px;color:var(--td);margin-top:2px">${esc([t.category,time?"🕐 "+time+"h":""].filter(Boolean).join(" · "))}</div>
             ${coaches.length?`<div style="font-size:12px;color:var(--td);margin-top:1px">👟 ${coaches.map(esc).join(" · ")}</div>`:""}
           </div>
           ${done
             ?`<span style="background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3);border-radius:10px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap">✓ Pasada</span>`
-            :`<span style="background:rgba(168,85,247,.15);color:#c084fc;border:1px solid rgba(168,85,247,.3);border-radius:10px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap">Pendiente</span>`
+            :`<span style="background:rgba(168,85,247,.15);color:#a855f7;border:1px solid rgba(168,85,247,.3);border-radius:10px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap">Pendiente</span>`
           }
         </div>
         ${done?`<div class="hoy-stats" style="display:flex;gap:8px;margin-bottom:10px">
           <div class="hoy-stat hoy-stat-main" style="flex:1.4;background:var(--s2);border-radius:8px;padding:8px;text-align:center"><div style="font-weight:900;font-size:20px;color:#22c55e">${pct}%</div><div style="font-size:12px;color:var(--td)">Asistencia</div></div>
-          ${[["✓",pr,"#22c55e","Pres"],["✗",ab,"#f87171","Aus"],["⏱",la,"#f59e0b","Tard"],["◎",ex,"#9aa6b8","Just"]].map(([ic,v,col,l])=>`<div class="hoy-stat" style="flex:1;background:var(--s2);border-radius:8px;padding:8px;text-align:center"><div style="font-weight:900;font-size:16px;color:${col}">${v}</div><div style="font-size:12px;color:var(--td)">${l}</div></div>`).join("")}
+          ${[["✓",pr,"#22c55e","Pres"],["✗",ab,"#ef4444","Aus"],["⏱",la,"#f59e0b","Tard"],["◎",ex,"#6b7280","Just"]].map(([ic,v,col,l])=>`<div class="hoy-stat" style="flex:1;background:var(--s2);border-radius:8px;padding:8px;text-align:center"><div style="font-weight:900;font-size:16px;color:${col}">${v}</div><div style="font-size:12px;color:var(--td)">${l}</div></div>`).join("")}
         </div>`:""}
         <div style="font-size:12px;color:var(--tm);margin-bottom:10px">No cuenta para el % de asistencia oficial.</div>
         ${!done&&players.length&&!_isReadOnlyTeam(t.id)?`<button class="quick-all" onclick="quickAllPresent('${t.id}','${today}','${type}')">✓ Han venido todos</button>`:""}
         <div style="display:flex;gap:8px">
-          <button onclick="navTo('att',{teamId:'${t.id}',date:'${today}',attOpt:'${type}'})" style="flex:1;padding:11px;border-radius:9px;border:none;font-weight:800;font-size:14px;cursor:pointer;background:${(done||_isReadOnlyTeam(t.id))?"var(--s2)":"linear-gradient(135deg,#7e3ad1,#6b21b8)"};color:${(done||_isReadOnlyTeam(t.id))?"var(--td)":"white"}">${_isReadOnlyTeam(t.id)?"👁 Ver asistencia":done?"✏️ Editar lista":"📋 Pasar lista"}</button>
-          ${done?`<button onclick="S.teamId='${t.id}';navTo('share',{date:'${today}',attOpt:'${type}'})" style="width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#128c7e,#0b6e63);border:none;cursor:pointer;font-size:20px">📤</button>`:""}
+          <button onclick="navTo('att',{teamId:'${t.id}',date:'${today}',attOpt:'${type}'})" style="flex:1;padding:11px;border-radius:9px;border:none;font-weight:800;font-size:14px;cursor:pointer;background:${(done||_isReadOnlyTeam(t.id))?"var(--s2)":"linear-gradient(135deg,#a855f7,#7e22ce)"};color:${(done||_isReadOnlyTeam(t.id))?"var(--td)":"white"}">${_isReadOnlyTeam(t.id)?"👁 Ver asistencia":done?"✏️ Editar lista":"📋 Pasar lista"}</button>
+          ${done?`<button onclick="S.teamId='${t.id}';navTo('share',{date:'${today}',attOpt:'${type}'})" style="width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:20px">📤</button>`:""}
           ${!done&&!_isReadOnlyTeam(t.id)?`<button onclick="openCancelTrainingModal('${t.id}','${today}','${type}')" title="Cancelar" aria-label="Cancelar ${type==="tecnificacion"?"tecnificación":"entreno voluntario"}" style="width:46px;height:46px;border-radius:9px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);cursor:pointer;font-size:18px">🚫</button>`:""}
         </div>
       </div>
@@ -7030,7 +7029,7 @@ function hoy(){
     let nowMark="";
     if(isToday&&!_nowShown&&it.time&&it.time>_nowHM){
       _nowShown=true;
-      nowMark=`<div class="tl-now"><span style="width:9px;height:9px;border-radius:50%;background:#ef4444;flex-shrink:0;box-shadow:0 0 0 3px rgba(239,68,68,.25)"></span><span style="font-size:12px;font-weight:900;letter-spacing:1.2px;color:#f87171;white-space:nowrap">AHORA · ${_nowHM}</span><span style="flex:1;height:2px;background:rgba(239,68,68,.5)"></span></div>`;
+      nowMark=`<div class="tl-now"><span style="width:9px;height:9px;border-radius:50%;background:#ef4444;flex-shrink:0;box-shadow:0 0 0 3px rgba(239,68,68,.25)"></span><span style="font-size:12px;font-weight:900;letter-spacing:1.2px;color:#ef4444;white-space:nowrap">AHORA · ${_nowHM}</span><span style="flex:1;height:2px;background:rgba(239,68,68,.5)"></span></div>`;
     }
     const past=isToday&&it.time&&it.time<=_nowHM;
     let divider="";
@@ -7182,7 +7181,7 @@ function att(){
       return`<div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:12px 14px;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
           <span style="font-size:18px">🚑</span>
-          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">${esc(p.name)}</div><div style="font-size:12px;color:#f87171;font-weight:700">${label}</div></div>
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">${esc(p.name)}</div><div style="font-size:12px;color:#ef4444;font-weight:700">${label}</div></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
           <button onclick="confirmInjuryRecovery('${p.id}')" style="padding:8px 4px;border-radius:8px;border:1px solid rgba(34,197,94,.35);background:rgba(34,197,94,.12);color:#22c55e;font-size:12px;font-weight:700;cursor:pointer">✅ Dar de alta</button>
@@ -7220,8 +7219,8 @@ function att(){
   // al siguiente. Ahora salen aquí los otros equipos con sesión opcional ese
   // día, para saltar de uno a otro directamente.
   const _optSiblings=S.attOpt?_visibleTeams().filter(x=>x.id!==S.teamId&&(S.sessions[skO(x.id,S.date,optType)]||_optSchedHas(x,optType,_weekdayIdxForDate(S.date)))):[];
-  const optSiblingsHtml=_optSiblings.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 10px;font-size:12px;color:var(--td)"><span>Otros equipos en esta ${optType==="tecnificacion"?"tecnificación":"sesión"}:</span>${_optSiblings.map(x=>`<button onclick="navTo('att',{teamId:'${x.id}',date:'${S.date}',attOpt:'${optType}'})" style="padding:5px 10px;border-radius:14px;border:1px solid rgba(168,85,247,.4);background:rgba(168,85,247,.1);color:#c084fc;font-weight:700;font-size:12px;cursor:pointer">${esc(x.name)}</button>`).join("")}</div>`:"";
-  const optSessionBannerHtml=optType?`<div style="display:flex;align-items:center;gap:8px;background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.3);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:12.5px;color:#c084fc;font-weight:600"><span style="font-size:16px">${optType==="tecnificacion"?"🎯":"🙋"}</span><span>${optType==="tecnificacion"?"Tecnificación":"Entrenamiento voluntario"} – las ausencias aquí NO cuentan para el % oficial. Las asistencias suman a un contador aparte.</span></div>`:"";
+  const optSiblingsHtml=_optSiblings.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 10px;font-size:12px;color:var(--td)"><span>Otros equipos en esta ${optType==="tecnificacion"?"tecnificación":"sesión"}:</span>${_optSiblings.map(x=>`<button onclick="navTo('att',{teamId:'${x.id}',date:'${S.date}',attOpt:'${optType}'})" style="padding:5px 10px;border-radius:14px;border:1px solid rgba(168,85,247,.4);background:rgba(168,85,247,.1);color:#a855f7;font-weight:700;font-size:12px;cursor:pointer">${esc(x.name)}</button>`).join("")}</div>`:"";
+  const optSessionBannerHtml=optType?`<div style="display:flex;align-items:center;gap:8px;background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.3);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:12.5px;color:#a855f7;font-weight:600"><span style="font-size:16px">${optType==="tecnificacion"?"🎯":"🙋"}</span><span>${optType==="tecnificacion"?"Tecnificación":"Entrenamiento voluntario"} – las ausencias aquí NO cuentan para el % oficial. Las asistencias suman a un contador aparte.</span></div>`:"";
   // v3.0.0-dev.62 · B-BDAY1: aviso de cumpleaños de HOY para jugadores de
   // este equipo (solo decorativo, sin botones -- no hay ninguna acción que
   // tomar, a diferencia del aviso de lesión de arriba).
@@ -7332,10 +7331,10 @@ function att(){
       // marcar como lesionado, más lógico que la fecha de hoy real.
       const injBadge=jInjury&&_mod("injuries")?`<span class="injury-badge" style="cursor:pointer" title="${isInjured(p)?"Lesión activa – toca para editar o dar de alta":"Registrar esta lesión en la ficha del jugador"}" onclick="event.stopPropagation();openInjuryModal('${p.id}','${S.date}')">🚑</span>`:"";
       return`<div class="pr">
-        <div class="pnum-wrap"><div class="pnum" style="background:${t?.color||"#F06318"};color:${_ink(t?.color||"#F06318")}">${p.number!=null?p.number:"?"}</div>${isInj?`<span class="injury-dot" title="Lesionado">!</span>`:""}</div>
+        <div class="pnum-wrap"><div class="pnum" style="background:linear-gradient(135deg,${t?.color||"#F06318"},${t?.color||"#F06318"}80)">${p.number!=null?p.number:"?"}</div>${isInj?`<span class="injury-dot" title="Lesionado">!</span>`:""}</div>
         ${avatar}
         <div style="flex:1;min-width:0" onpointerdown="_plNoteLongPressStart(this,'${p.id}')" onpointerup="_plNoteLongPressEnd(this)" onpointerleave="_plNoteLongPressEnd(this)" onpointercancel="_plNoteLongPressEnd(this)">
-          <div style="font-weight:600;font-size:15px;display:flex;align-items:center;flex-wrap:wrap;gap:4px">${esc(p.name)}${injBadge}${p.guest?`<span style="background:rgba(139,92,246,.18);color:#a78bfa;border:1px solid rgba(139,92,246,.35);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px">🔄 PUNTUAL</span>${p.attOnly?`<button onclick="event.stopPropagation();removeGuestFromSession('${p.id}')" title="Quitar de este día" aria-label="Quitar puntual de este día" style="background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.35);border-radius:5px;font-size:12px;font-weight:800;padding:1px 6px;cursor:pointer">✕ Quitar</button>`:""}`:""}${pnote?`<span class="pnote-badge" title="${esc(pnote)}" onclick="event.stopPropagation();openPlayerNoteModal('${p.id}')">📝</span>`:""}</div>
+          <div style="font-weight:600;font-size:15px;display:flex;align-items:center;flex-wrap:wrap;gap:4px">${esc(p.name)}${injBadge}${p.guest?`<span style="background:rgba(139,92,246,.18);color:#8b5cf6;border:1px solid rgba(139,92,246,.35);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px">🔄 PUNTUAL</span>${p.attOnly?`<button onclick="event.stopPropagation();removeGuestFromSession('${p.id}')" title="Quitar de este día" aria-label="Quitar puntual de este día" style="background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.35);border-radius:5px;font-size:12px;font-weight:800;padding:1px 6px;cursor:pointer">✕ Quitar</button>`:""}`:""}${pnote?`<span class="pnote-badge" title="${esc(pnote)}" onclick="event.stopPropagation();openPlayerNoteModal('${p.id}')">📝</span>`:""}</div>
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px">
             <span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:5px;font-size:12px;font-weight:700;background:${v.bg};color:${v.c}">${v.i} ${v.l}</span>
             ${autoHint}
@@ -7364,7 +7363,7 @@ function att(){
   // de archivo) cuando el flag esta desactivado. Ademas se añade un boton
   // explicito "Ver tamaño completo" (antes solo se veia recortada a 180px
   // dentro de la caja, sin forma de ampliarla).
-  const photoHtml=(f.photos||sess._photo)?`<div class="fg"><label class="fl">📷 Foto del entrenamiento</label><div class="photo-box" onclick="${f.photos?"document.getElementById('att-photo-input').click()":`openPhotoPreview('${S.teamId}','${S.date}',${!!S.attOpt})`}">${sess._photo?`<img src="${sess._photo}"/><div style="font-size:12px;color:var(--td);margin-top:6px">${f.photos?"Toca para cambiar":"Toca para ver"}</div>`:`<div style="font-size:32px;margin-bottom:6px">📷</div><div style="font-size:13px;color:var(--tm)">Añadir foto</div>`}</div>${f.photos?`<input type="file" id="att-photo-input" accept="image/*" style="display:none" onchange="handlePhoto(this)"/>`:""}${sess._photo?`<div style="display:flex;gap:8px;margin-top:8px"><button onclick="openPhotoPreview('${S.teamId}','${S.date}',${!!S.attOpt})" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;color:var(--orange);background:rgba(240,99,24,.1);border:1px solid rgba(240,99,24,.3);border-radius:8px;cursor:pointer;padding:8px 10px">🔍 Ver tamaño completo</button>${f.photos?`<button onclick="removePhoto()" style="display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;color:#f87171;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;cursor:pointer;padding:8px 12px">✕ Quitar</button>`:""}</div>`:""}</div>`:"";
+  const photoHtml=(f.photos||sess._photo)?`<div class="fg"><label class="fl">📷 Foto del entrenamiento</label><div class="photo-box" onclick="${f.photos?"document.getElementById('att-photo-input').click()":`openPhotoPreview('${S.teamId}','${S.date}',${!!S.attOpt})`}">${sess._photo?`<img src="${sess._photo}"/><div style="font-size:12px;color:var(--td);margin-top:6px">${f.photos?"Toca para cambiar":"Toca para ver"}</div>`:`<div style="font-size:32px;margin-bottom:6px">📷</div><div style="font-size:13px;color:var(--tm)">Añadir foto</div>`}</div>${f.photos?`<input type="file" id="att-photo-input" accept="image/*" style="display:none" onchange="handlePhoto(this)"/>`:""}${sess._photo?`<div style="display:flex;gap:8px;margin-top:8px"><button onclick="openPhotoPreview('${S.teamId}','${S.date}',${!!S.attOpt})" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;color:var(--orange);background:rgba(240,99,24,.1);border:1px solid rgba(240,99,24,.3);border-radius:8px;cursor:pointer;padding:8px 10px">🔍 Ver tamaño completo</button>${f.photos?`<button onclick="removePhoto()" style="display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;color:#ef4444;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;cursor:pointer;padding:8px 12px">✕ Quitar</button>`:""}</div>`:""}</div>`:"";
   // v3.0.0-dev.76 · B-TNMERGE1: si este día concreto ya tenía una nota de
   // entrenamiento antigua (de cuando existía el botón aparte), se muestra
   // aquí, de solo lectura -- ver _legacyTrainingNoteHtml. Independiente del
@@ -7477,9 +7476,9 @@ function att(){
         ?`<button onclick="confirmSession()" class="btn-p" style="flex:1;font-size:15px;padding:14px;margin:0">✅ Confirmar sesión</button>`
         :`<div style="flex:1;display:flex;align-items:center;gap:8px;padding:0 12px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.22);border-radius:10px;font-size:12.5px;color:var(--tm);font-weight:600;transition:color .2s"><span id="att-saved-ic" style="font-size:15px">💾</span><span id="att-saved-hint">Autoguardado activo</span></div>`
       }
-      <button onclick="saveAttAndShare()" title="Compartir por WhatsApp" style="width:50px;height:50px;border-radius:8px;background:linear-gradient(135deg,#128c7e,#0b6e63);border:none;cursor:pointer;font-size:22px;flex-shrink:0">📤</button>
+      <button onclick="saveAttAndShare()" title="Compartir por WhatsApp" style="width:50px;height:50px;border-radius:8px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:22px;flex-shrink:0">📤</button>
     </div>
-    ${!_isReadOnlyTeam(S.teamId)?`<button onclick="openCancelTrainingModal(S.teamId,S.date,S.attOpt)" style="width:100%;margin-top:14px;padding:11px;border-radius:9px;border:1px dashed rgba(239,68,68,.4);background:transparent;color:#f87171;font-weight:700;font-size:13px;cursor:pointer">🚫 Cancelar ${S.attOpt?(_optTypeOf(S.attOpt)==="tecnificacion"?"esta tecnificación":"este entreno voluntario"):"este entreno"} (no se hace)</button>`:""}
+    ${!_isReadOnlyTeam(S.teamId)?`<button onclick="openCancelTrainingModal(S.teamId,S.date,S.attOpt)" style="width:100%;margin-top:14px;padding:11px;border-radius:9px;border:1px dashed rgba(239,68,68,.4);background:transparent;color:#ef4444;font-weight:700;font-size:13px;cursor:pointer">🚫 Cancelar ${S.attOpt?(_optTypeOf(S.attOpt)==="tecnificacion"?"esta tecnificación":"este entreno voluntario"):"este entreno"} (no se hace)</button>`:""}
   </div>
   ${navBar()}`}`;
 }
@@ -7573,7 +7572,7 @@ function stats(){
       <span style="display:flex;gap:10px;flex-wrap:wrap">
         <span><span style="color:#22c55e">■</span> ≥90%</span>
         <span><span style="color:#f59e0b">■</span> ${thr}%–89%</span>
-        <span><span style="color:#f87171">■</span> &lt;${thr}% (bajo el mínimo)</span>
+        <span><span style="color:#ef4444">■</span> &lt;${thr}% (bajo el mínimo)</span>
       </span>
     </div>`;
   /* ── Table view HTML ── */
@@ -7589,8 +7588,8 @@ function stats(){
     // visible también en Riesgo FEB tal y como pidió Mario.
     const injEstShort=p.isInj?injuryEstimatedReturnShort(p):"";
     const injBox=p.isInj
-      ?`<div style="font-size:12px;background:rgba(122,156,200,.1);border:1px solid rgba(122,156,200,.25);border-radius:6px;padding:6px 8px;color:#a3bbdb;margin-bottom:6px">
-          <div><span style="font-weight:700">🚑 Lesionado · ${injDys} día${injDys===1?"":"s"}</span>${p.wasAtRisk?` <span style="color:#f87171;font-weight:700">· ⚠️ ya en riesgo al lesionarse (${p.injury?.snapshotPct??"—"}%)</span>`:""}</div>
+      ?`<div style="font-size:12px;background:rgba(122,156,200,.1);border:1px solid rgba(122,156,200,.25);border-radius:6px;padding:6px 8px;color:#7a9cc8;margin-bottom:6px">
+          <div><span style="font-weight:700">🚑 Lesionado · ${injDys} día${injDys===1?"":"s"}</span>${p.wasAtRisk?` <span style="color:#ef4444;font-weight:700">· ⚠️ ya en riesgo al lesionarse (${p.injury?.snapshotPct??"—"}%)</span>`:""}</div>
           ${injInfoLine?`<div style="font-size:12px;color:var(--tm);margin-top:2px">${esc(injInfoLine)}</div>`:""}
           ${injEstShort?`<div style="font-size:12px;font-weight:700;color:${injEstShort.startsWith("⚠️")?"#ef4444":"#7a9cc8"};margin-top:2px">${esc(injEstShort)}</div>`:""}
           ${injNotes?`<div style="font-size:12px;color:var(--tm);margin-top:2px;font-style:italic">"${esc(injNotes)}"</div>`:""}
@@ -7599,16 +7598,16 @@ function stats(){
       :"";
     return`<div style="background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:8px">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-        <div class="pnum" style="background:${t?.color||"#F06318"};color:${_ink(t?.color||"#F06318")};width:34px;height:34px;border-radius:8px;font-size:14px">${p.number!=null?p.number:"?"}</div>
+        <div class="pnum" style="background:linear-gradient(135deg,${t?.color||"#F06318"},${t?.color||"#F06318"}80);width:34px;height:34px;border-radius:8px;font-size:14px">${p.number!=null?p.number:"?"}</div>
         <div style="flex:1"><div style="font-weight:600;font-size:15px;display:flex;align-items:center;flex-wrap:wrap">${esc(p.name)}${p.isInj?`<span class="injury-badge" title="Lesionado">🚑</span>`:""}</div><div style="font-size:12px;color:var(--td)">${esc([p.position,noData?"sin sesiones":""].filter(Boolean).join(" · "))}</div></div>
         <div style="font-family:var(--font-d);font-weight:900;font-size:${noData?"22":"30"}px;color:${c};line-height:1">${noData?"—":p.pct+"<span style=\"font-size:13px\">%</span>"}</div>
       </div>
       ${_febBarHtml(p,thr,noData)}
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:${p.isInj||p.streak>=2||p.avgScore?"8":"0"}px">
-        ${[["✓",p.pr,"#22c55e","Pres"],["✗",p.ab,"#f87171","Aus"],["⏱",p.la,"#f59e0b","Tard"],["◎",p.ex,"#9aa6b8","Just"]].map(([i,v,c2,l])=>`<div style="background:var(--s3);border-radius:6px;padding:6px 0;text-align:center"><div style="font-family:var(--font-d);color:${c2};font-weight:900;font-size:18px">${v}</div><div style="font-size:12px;color:var(--tm)">${l}</div></div>`).join("")}
+        ${[["✓",p.pr,"#22c55e","Pres"],["✗",p.ab,"#ef4444","Aus"],["⏱",p.la,"#f59e0b","Tard"],["◎",p.ex,"#6b7280","Just"]].map(([i,v,c2,l])=>`<div style="background:var(--s3);border-radius:6px;padding:6px 0;text-align:center"><div style="font-family:var(--font-d);color:${c2};font-weight:900;font-size:18px">${v}</div><div style="font-size:12px;color:var(--tm)">${l}</div></div>`).join("")}
       </div>
       ${injBox}
-      ${!p.isInj&&p.streak>=2?`<div style="font-size:12px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:6px;padding:5px 8px;color:#f87171;margin-bottom:6px">⚠️ ${p.streak} sesiones seguidas faltando</div>`:""}
+      ${!p.isInj&&p.streak>=2?`<div style="font-size:12px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:6px;padding:5px 8px;color:#ef4444;margin-bottom:6px">⚠️ ${p.streak} sesiones seguidas faltando</div>`:""}
       ${feat.playerScore&&p.avgScore?`<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:6px"><span style="font-size:12px;color:var(--td);font-weight:700">⭐ VAL. MEDIA</span><div style="flex:1" class="score-bar-track"><div class="score-bar-fill" style="width:${p.avgScore*10}%;background:${_scoreColor(Math.round(p.avgScore))}"></div></div><span style="font-family:var(--font-d);font-weight:900;color:${_scoreColor(Math.round(p.avgScore))};font-size:18px">${p.avgScore}<span style="font-size:12px;color:var(--td)">/10</span></span></div>`:""}
     </div>`;
   };
@@ -7623,10 +7622,10 @@ function stats(){
     return`<div style="background:var(--s2);border:1px dashed rgba(139,92,246,.45);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px">
       <div class="pnum" style="background:rgba(139,92,246,.25);color:#c4b5fd;width:30px;height:30px;border-radius:8px;font-size:13px">${p.number!=null?esc(String(p.number)):"?"}</div>
       <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${esc(p.name)}</div><div style="font-size:12px;color:var(--td)">${esc([p.guestNote,parts.join(" · ")].filter(Boolean).join(" · "))}</div></div>
-      <div style="text-align:center;line-height:1"><div style="font-family:var(--font-d);font-weight:900;font-size:20px;color:#a78bfa">${n}</div><div style="font-size:12px;color:var(--tm)">entreno${n===1?"":"s"}</div></div>
+      <div style="text-align:center;line-height:1"><div style="font-family:var(--font-d);font-weight:900;font-size:20px;color:#8b5cf6">${n}</div><div style="font-size:12px;color:var(--tm)">entreno${n===1?"":"s"}</div></div>
     </div>`;
   }).join("");
-  const guestSection=gst.length&&f==="all"?`<div style="margin:18px 0 8px;display:flex;align-items:center;gap:8px"><span style="background:rgba(139,92,246,.18);color:#a78bfa;border:1px solid rgba(139,92,246,.35);border-radius:6px;font-size:12px;font-weight:800;padding:2px 8px;white-space:nowrap">🔄 PUNTUALES (${gst.length})</span><span style="font-size:12px;color:var(--tm)">Aparte: no cuentan en la media ni en el mínimo</span></div><div class="stats-cards-grid">${guestRows}</div>`:"";
+  const guestSection=gst.length&&f==="all"?`<div style="margin:18px 0 8px;display:flex;align-items:center;gap:8px"><span style="background:rgba(139,92,246,.18);color:#8b5cf6;border:1px solid rgba(139,92,246,.35);border-radius:6px;font-size:12px;font-weight:800;padding:2px 8px;white-space:nowrap">🔄 PUNTUALES (${gst.length})</span><span style="font-size:12px;color:var(--tm)">Aparte: no cuentan en la media ni en el mínimo</span></div><div class="stats-cards-grid">${guestRows}</div>`:"";
   // Overview stats bar — media ponderada por jugador-sesiones activas
   const avgAll=RD.avg??0; // solo plantilla (B-REPORT1)
   // Estadísticas de partidos — agregado por jugador
@@ -7688,7 +7687,7 @@ function stats(){
           <td>${t2pct}</td><td>${t3pct}</td><td>${tlpct}</td>
           <td>${nv(a.ro)}</td><td>${nv(a.rd)}</td>
           <td style="color:#06b6d4">${nv(a.ast)}</td>
-          <td style="color:#f87171">${a.foul}</td>
+          <td style="color:#ef4444">${a.foul}</td>
           <td style="color:#0ea5e9">${nv(a.frecv||0)}</td>
           <td>${nv(a.stl)}</td><td>${nv(a.blk)}</td><td>${nv(a.to)}</td>
           <td style="color:${effColor};font-weight:800">${avgEff}</td>
@@ -7705,14 +7704,14 @@ function stats(){
             <th style="color:var(--orange)">PTS</th>
             <th title="Puntos por partido">PPP</th>
             <th>T2%</th><th>T3%</th><th>TL%</th>
-            <th title="Rebote ofensivo" style="color:#c084fc">RO</th>
+            <th title="Rebote ofensivo" style="color:#a855f7">RO</th>
             <th title="Rebote defensivo" style="color:#9ca3af">RD</th>
             <th title="Asistencias" style="color:#06b6d4">AST</th>
-            <th title="Faltas" style="color:#f87171">F</th>
+            <th title="Faltas" style="color:#ef4444">F</th>
             <th title="Faltas recibidas" style="color:#0ea5e9">FR</th>
-            <th title="Robos" style="color:#7db0ff">ROB</th>
-            <th title="Tapones" style="color:#a78bfa">TAP</th>
-            <th title="Pérdidas" style="color:#f87171">PER</th>
+            <th title="Robos" style="color:#3b82f6">ROB</th>
+            <th title="Tapones" style="color:#8b5cf6">TAP</th>
+            <th title="Pérdidas" style="color:#ef4444">PER</th>
             <th title="Valoración media por partido">VAL</th>
           </tr></thead>
           <tbody>${_rows}</tbody>
@@ -7861,8 +7860,8 @@ function hist(){
   const optEntries=_teamSessionEntries(S.teamId,{includeOptional:true}).filter(e=>e.isOpt&&_inDateRange(e.date,_hr)).sort((a,b)=>b.date.localeCompare(a.date));
   // B-CANCEL1: entrenos cancelados, en su bloque aparte (no cuentan)
   const cxlEntries=_teamSessionEntries(S.teamId,{includeCancelled:true,includeOptional:true}).filter(e=>_sessCancel(e.data)&&_inDateRange(e.date,_hr)&&(!S.histMonth||e.date.startsWith(S.histMonth))).sort((a,b)=>b.date.localeCompare(a.date));
-  const cxlRowsHtml=cxlEntries.length?`<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><div style="font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#f87171;white-space:nowrap">🚫 Cancelados (${cxlEntries.length})</div><div style="flex:1;height:1px;background:var(--border)"></div></div>
-    <div class="card">${cxlEntries.map((e,i)=>`<div class="he hist-cxl" style="${i===cxlEntries.length-1?"border-bottom:none":""}"><div style="display:flex;align-items:center;gap:8px"><div onclick="S.attOpt=${e.isOpt?`'${e.optType}'`:"false"};S.date='${e.date}';navTo('att')" style="flex:1;cursor:pointer"><div style="font-family:var(--font-d);font-weight:700;font-size:16px;text-decoration:line-through;color:var(--td)">${fd(e.date,true)}</div><div style="font-size:12px;color:#f87171;margin-top:2px">${e.isOpt?(e.optType==="tecnificacion"?"🎯 Tecnificación · ":"🙋 Voluntario · "):""}${esc(_cancelReasonText(_sessCancel(e.data)))}</div></div><button onclick="navTo('share',{date:'${e.date}',attOpt:${e.isOpt?`'${e.optType}'`:"false"}})" style="background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);border-radius:7px;padding:6px 9px;cursor:pointer;font-size:16px">📤</button></div></div>`).join("")}</div>`:"";
+  const cxlRowsHtml=cxlEntries.length?`<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><div style="font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#ef4444;white-space:nowrap">🚫 Cancelados (${cxlEntries.length})</div><div style="flex:1;height:1px;background:var(--border)"></div></div>
+    <div class="card">${cxlEntries.map((e,i)=>`<div class="he hist-cxl" style="${i===cxlEntries.length-1?"border-bottom:none":""}"><div style="display:flex;align-items:center;gap:8px"><div onclick="S.attOpt=${e.isOpt?`'${e.optType}'`:"false"};S.date='${e.date}';navTo('att')" style="flex:1;cursor:pointer"><div style="font-family:var(--font-d);font-weight:700;font-size:16px;text-decoration:line-through;color:var(--td)">${fd(e.date,true)}</div><div style="font-size:12px;color:#ef4444;margin-top:2px">${e.isOpt?(e.optType==="tecnificacion"?"🎯 Tecnificación · ":"🙋 Voluntario · "):""}${esc(_cancelReasonText(_sessCancel(e.data)))}</div></div><button onclick="navTo('share',{date:'${e.date}',attOpt:${e.isOpt?`'${e.optType}'`:"false"}})" style="background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);border-radius:7px;padding:6px 9px;cursor:pointer;font-size:16px">📤</button></div></div>`).join("")}</div>`:"";
   const months=[...new Set(seasonEntries.map(e=>e.date.slice(0,7)))].sort().reverse();
   if(S.histMonth&&!months.includes(S.histMonth))S.histMonth=null;
   const entries=S.histMonth?seasonEntries.filter(e=>e.date.startsWith(S.histMonth)):seasonEntries;
@@ -7922,7 +7921,7 @@ function hist(){
             <div style="display:flex;align-items:center;gap:6px"><div style="font-family:var(--font-d);font-weight:700;font-size:16px">${fd(e.date,true)}</div>${ts?`<span style="color:${_scoreColor(ts)};font-size:12px;font-weight:800;background:${_scoreColor(ts)}1a;border-radius:5px;padding:1px 6px">⭐ ${ts}/10</span>`:""}</div>
             ${e.data._exercises?`<div style="font-size:12px;color:var(--td);margin-top:2px">📋 ${esc(e.data._exercises.slice(0,60))}${e.data._exercises.length>60?"…":""}</div>`:""}
             ${e.data._notes?`<div style="font-size:12px;color:var(--tm);margin-top:1px">📝 ${esc(e.data._notes.slice(0,50))}${e.data._notes.length>50?"…":""}</div>`:""}
-            <div style="display:flex;gap:10px;margin-top:5px">${[["✓ "+pr,"#22c55e"],["✗ "+ab,"#f87171"],["⏱ "+la,"#f59e0b"],["◎ "+ex,"#9aa6b8"]].map(([tx,c2])=>`<span style="font-size:12px;color:${c2}">${tx}</span>`).join("")}</div>
+            <div style="display:flex;gap:10px;margin-top:5px">${[["✓ "+pr,"#22c55e"],["✗ "+ab,"#ef4444"],["⏱ "+la,"#f59e0b"],["◎ "+ex,"#6b7280"]].map(([tx,c2])=>`<span style="font-size:12px;color:${c2}">${tx}</span>`).join("")}</div>
           </div>
           <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
             <div style="font-family:var(--font-d);color:${c};font-weight:900;font-size:20px">${p2}%</div>
@@ -7946,7 +7945,7 @@ function hist(){
   // tecnificación -- NUNCA mezclados con el listado de arriba (que es de
   // temporada oficial) para que quede clarísimo que esto es un registro
   // distinto, informativo, que no cuenta para el % de asistencia.
-  const optRowsHtml=optEntries.length===0?"":`<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><div style="font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#c084fc;white-space:nowrap">🙋 Voluntarios / tecnificación (${optEntries.length})</div><div style="flex:1;height:1px;background:var(--border)"></div></div>
+  const optRowsHtml=optEntries.length===0?"":`<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><div style="font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#a855f7;white-space:nowrap">🙋 Voluntarios / tecnificación (${optEntries.length})</div><div style="flex:1;height:1px;background:var(--border)"></div></div>
     <div style="font-size:12px;color:var(--tm);margin-bottom:8px;line-height:1.5">No cuentan para el % de asistencia oficial.</div>
     <div class="card">${optEntries.map((e,i)=>{
       // B-VOLTECH7: mismo criterio que el pase de lista (ver _optAttendedIn)
@@ -7961,7 +7960,7 @@ function hist(){
       return`<div class="he" style="${i===optEntries.length-1?"border-bottom:none":""}">
         <div style="display:flex;align-items:center;gap:8px">
           <div onclick="S.attOpt='${e.optType}';S.date='${e.date}';navTo('att')" style="flex:1;cursor:pointer">
-            <div style="display:flex;align-items:center;gap:6px"><div style="font-family:var(--font-d);font-weight:700;font-size:16px">${fd(e.date,true)}</div><span style="font-size:12px;font-weight:800;color:#c084fc;background:rgba(168,85,247,.12);border-radius:5px;padding:1px 6px">${typeLabel}</span></div>
+            <div style="display:flex;align-items:center;gap:6px"><div style="font-family:var(--font-d);font-weight:700;font-size:16px">${fd(e.date,true)}</div><span style="font-size:12px;font-weight:800;color:#a855f7;background:rgba(168,85,247,.12);border-radius:5px;padding:1px 6px">${typeLabel}</span></div>
             <div style="font-size:12px;color:var(--td);margin-top:4px">✓ ${pr} asistieron de ${activeP.length}</div>
           </div>
           <button aria-label="Borrar ${esc(fd(e.date,true))}" onclick="openDeleteConfirm('${S.teamId}','${e.date}','${e.optType}')" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:7px;padding:6px 9px;cursor:pointer;font-size:16px">🗑</button>
@@ -8017,7 +8016,7 @@ function openMvpModal(){
           <span style="font-size:12px;color:var(--tm)">${fdCompact(mv.date)}</span>
         </div>
         ${mv.note?`<div style="font-size:12px;color:var(--td);margin-top:2px">${esc(mv.note)}</div>`:""}
-        <button onclick="deleteMvp('${mv.id}')" style="margin-top:8px;width:100%;padding:6px;border-radius:6px;border:none;background:rgba(239,68,68,.1);color:#f87171;font-size:12px;font-weight:700;cursor:pointer">🗑 Borrar</button>
+        <button onclick="deleteMvp('${mv.id}')" style="margin-top:8px;width:100%;padding:6px;border-radius:6px;border:none;background:rgba(239,68,68,.1);color:#ef4444;font-size:12px;font-weight:700;cursor:pointer">🗑 Borrar</button>
       </div>`;
     }).join("");
   el.innerHTML=`<div class="modal">
@@ -8106,13 +8105,13 @@ function team(){
       const iStart=injuryStart(p);
       const iDays=iStart?injuryDays(iStart):0;
       const badge=isInj?`<span class="injury-badge" title="Lesionado${iStart?" desde "+fd(iStart,false):""}">🚑</span>`:"";
-      const guestBadge=p.guest?`<span style="background:rgba(139,92,246,.18);color:#a78bfa;border:1px solid rgba(139,92,246,.35);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px;margin-left:6px" title="Jugador puntual/invitado${p.guestNote?": "+esc(p.guestNote):""}">🔄 PUNTUAL</span>`:"";
+      const guestBadge=p.guest?`<span style="background:rgba(139,92,246,.18);color:#8b5cf6;border:1px solid rgba(139,92,246,.35);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px;margin-left:6px" title="Jugador puntual/invitado${p.guestNote?": "+esc(p.guestNote):""}">🔄 PUNTUAL</span>`:"";
       // v3.0.0-dev.100 · B-VOLTECH1: "contador aparte" de asistencia a
       // voluntarios/tecnificaciones (ver _optionalAttCount) -- nunca toca el
       // % oficial de arriba, solo informativo.
       const _optC=_optionalAttCount(p,S.teamId);
-      const optBadge=_optC.asistidas>0?`<span style="background:rgba(168,85,247,.15);color:#c084fc;border:1px solid rgba(168,85,247,.35);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px;margin-left:6px" title="Asistencias a entrenamientos voluntarios/tecnificación (no cuentan para el % oficial)">🙋 ${_optC.asistidas}</span>`:"";
-      const pnum=`<div class="pnum-wrap"><div class="pnum" style="background:${t.color};color:${_ink(t.color)}">${p.number!=null?p.number:"?"}</div>${isInj?`<span class="injury-dot" title="Lesionado">!</span>`:""}</div>`;
+      const optBadge=_optC.asistidas>0?`<span style="background:rgba(168,85,247,.15);color:#a855f7;border:1px solid rgba(168,85,247,.35);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px;margin-left:6px" title="Asistencias a entrenamientos voluntarios/tecnificación (no cuentan para el % oficial)">🙋 ${_optC.asistidas}</span>`:"";
+      const pnum=`<div class="pnum-wrap"><div class="pnum" style="background:linear-gradient(135deg,${t.color},${t.color}99)">${p.number!=null?p.number:"?"}</div>${isInj?`<span class="injury-dot" title="Lesionado">!</span>`:""}</div>`;
       const avatar=p.photo?`<img class="pavatar" src="${p.photo}" alt=""/>`:"";
       // Formato compacto para no cortar en filas estrechas: "🚑 10/04 (6d)"
       // v3.0.0-dev.60 · B-INJ1: + vuelta estimada, si se puso, tal y como pidió
@@ -8166,7 +8165,7 @@ function team(){
     </div>
     <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--tm)">
       <span>${totalSessTeam} entrenamiento${totalSessTeam!==1?"s":""}</span>
-      <span style="color:${avgPctTeam>=(S.cfg.riskThreshold||75)?"var(--td)":"#f87171"}">${avgPctTeam>=(S.cfg.riskThreshold||75)?"✓ Por encima del mínimo":"Por debajo del mínimo"} (${S.cfg.riskThreshold||75}%)</span>
+      <span style="color:${avgPctTeam>=(S.cfg.riskThreshold||75)?"var(--td)":"#ef4444"}">${avgPctTeam>=(S.cfg.riskThreshold||75)?"✓ Por encima del mínimo":"Por debajo del mínimo"} (${S.cfg.riskThreshold||75}%)</span>
     </div>
   </div>`:"";
   return`<header class="header"><div class="hrow">
@@ -8342,9 +8341,9 @@ function eventos(){
         </div>
         <div style="display:flex;gap:6px">
           <button onclick="S.eventId='${e.id}';openEventoConvModal()" style="flex:1;padding:10px;border-radius:8px;border:none;font-weight:700;font-size:13px;cursor:pointer;background:${convCnt>0?"var(--s2)":"var(--orangeG)"};color:${convCnt>0?"var(--td)":"white"}">${convCnt>0?"✏️ Editar conv.":"👥 Convocar"}</button>
-          ${convCnt>0?`<button onclick="S.eventId='${e.id}';shareEventoConv()" style="padding:10px 13px;border-radius:8px;background:linear-gradient(135deg,#128c7e,#0b6e63);border:none;cursor:pointer;font-size:17px" title="Compartir por WhatsApp">📤</button>`:""}
+          ${convCnt>0?`<button onclick="S.eventId='${e.id}';shareEventoConv()" style="padding:10px 13px;border-radius:8px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:17px" title="Compartir por WhatsApp">📤</button>`:""}
           <button onclick="openEventoModal(evtById('${S.teamId}','${e.id}'))" style="padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--s2);color:var(--td);cursor:pointer;font-size:15px" title="Editar evento">✏️</button>
-          <button onclick="delEvento('${e.id}')" style="padding:10px 12px;border-radius:8px;border:none;background:rgba(239,68,68,.1);color:#f87171;cursor:pointer;font-size:15px" title="Eliminar">🗑</button>
+          <button onclick="delEvento('${e.id}')" style="padding:10px 12px;border-radius:8px;border:none;background:rgba(239,68,68,.1);color:#ef4444;cursor:pointer;font-size:15px" title="Eliminar">🗑</button>
         </div>
       </div>
     </div>`;
@@ -8499,7 +8498,7 @@ function openEventoConvModal(){
     // exclusión de entrenamientos opcionales (ver _teamSessionEntries).
     const allSess=_teamSessionEntries(S.teamId).filter(s=>_isDateInSeason(s.date));
     return players.map(p=>{const inc=cids.includes(p.id);const _c=_countAtt(p,allSess);const att=_c.tot>0?pc(_c.pr+_c.la,_c.tot):null;
-      return`<div class="conv-row" onclick="evtTogglePlayer('${p.id}')"><div class="conv-cb ${inc?"on":""}">${inc?"✓":""}</div><div class="pnum" style="background:${t.color};color:${_ink(t.color)};width:32px;height:32px;border-radius:8px;font-size:13px">${p.number||"?"}</div><div style="flex:1"><div style="font-weight:600;font-size:15px">${esc(p.name)}</div><div style="font-size:12px;color:var(--td)">${esc(p.position||"")}</div></div>${att!==null?`<div style="font-size:12px;font-weight:700;color:${att>=90?"#22c55e":att>=75?"#f59e0b":"#ef4444"}">${att}%</div>`:""}</div>`;
+      return`<div class="conv-row" onclick="evtTogglePlayer('${p.id}')"><div class="conv-cb ${inc?"on":""}">${inc?"✓":""}</div><div class="pnum" style="background:linear-gradient(135deg,${t.color},${t.color}88);width:32px;height:32px;border-radius:8px;font-size:13px">${p.number||"?"}</div><div style="flex:1"><div style="font-weight:600;font-size:15px">${esc(p.name)}</div><div style="font-size:12px;color:var(--td)">${esc(p.position||"")}</div></div>${att!==null?`<div style="font-size:12px;font-weight:700;color:${att>=90?"#22c55e":att>=75?"#f59e0b":"#ef4444"}">${att}%</div>`:""}</div>`;
     }).join("");
   }
   const cids=e.convocados||[];const typeLabel=e.tipo==="partido"?`🏟️ vs ${esc(e.rival||"Rival")}`:e.tipo==="tecnificacion"?"🔧 Tecnificación":esc(e.titulo||"Evento");
@@ -8527,7 +8526,7 @@ function evtTogglePlayer(pid){
   const cids=e.convocados;const allSess=_teamSessionEntries(S.teamId).filter(s=>_isDateInSeason(s.date));
   const list=document.getElementById("ev-conv-list");
   if(list){list.innerHTML=players.map(p=>{const inc=cids.includes(p.id);const _c=_countAtt(p,allSess);const att=_c.tot>0?pc(_c.pr+_c.la,_c.tot):null;
-    return`<div class="conv-row" onclick="evtTogglePlayer('${p.id}')"><div class="conv-cb ${inc?"on":""}">${inc?"✓":""}</div><div class="pnum" style="background:${t.color};color:${_ink(t.color)};width:32px;height:32px;border-radius:8px;font-size:13px">${p.number||"?"}</div><div style="flex:1"><div style="font-weight:600;font-size:15px">${esc(p.name)}</div><div style="font-size:12px;color:var(--td)">${esc(p.position||"")}</div></div>${att!==null?`<div style="font-size:12px;font-weight:700;color:${att>=90?"#22c55e":att>=75?"#f59e0b":"#ef4444"}">${att}%</div>`:""}</div>`;
+    return`<div class="conv-row" onclick="evtTogglePlayer('${p.id}')"><div class="conv-cb ${inc?"on":""}">${inc?"✓":""}</div><div class="pnum" style="background:linear-gradient(135deg,${t.color},${t.color}88);width:32px;height:32px;border-radius:8px;font-size:13px">${p.number||"?"}</div><div style="flex:1"><div style="font-weight:600;font-size:15px">${esc(p.name)}</div><div style="font-size:12px;color:var(--td)">${esc(p.position||"")}</div></div>${att!==null?`<div style="font-size:12px;font-weight:700;color:${att>=90?"#22c55e":att>=75?"#f59e0b":"#ef4444"}">${att}%</div>`:""}</div>`;
   }).join("");}
   const cnt=document.getElementById("ev-conv-count");if(cnt)cnt.textContent=cids.length+" convocado"+(cids.length!==1?"s":"");
 }
@@ -8768,7 +8767,7 @@ function openClubSettings(){
       <div class="fg"><label class="fl">Logo</label>
         <div style="text-align:center"><div class="logo-upload" onclick="document.getElementById('logo-input').click()">${S.clubLogo?`<img src="${S.clubLogo}" style="width:100%;height:100%;object-fit:cover"/>`:`<div style="font-size:28px;margin-bottom:4px">📷</div><div style="font-size:12px;color:var(--tm)">Subir</div>`}</div>
         <input type="file" id="logo-input" accept="image/*" style="display:none" onchange="handleLogo(this)"/>
-        ${S.clubLogo?`<button onclick="S.clubLogo=null;save();render()" style="font-size:12px;color:#f87171;background:none;border:none;cursor:pointer;margin-top:6px">✕ Quitar</button>`:""}</div>
+        ${S.clubLogo?`<button onclick="S.clubLogo=null;save();render()" style="font-size:12px;color:#ef4444;background:none;border:none;cursor:pointer;margin-top:6px">✕ Quitar</button>`:""}</div>
       </div>
       <div class="fg"><label class="fl">Nombre del club</label><input class="fi" id="cfg-name" value="${esc(S.clubName)}"/></div>
       <div class="fg"><label class="fl">Abreviatura <span style="color:var(--tm)">(para mensajes WhatsApp)</span></label><input class="fi" id="cfg-abrev" value="${esc(S.clubAbrev)}" placeholder="ej. CB JACA"/></div>
@@ -9144,7 +9143,7 @@ function openDrillModal(init){
     <div class="fg"><label class="fl">Duración (min) <span style="color:var(--tm)">(opcional)</span></label><input class="fi" id="${id}-min" type="number" min="1" max="120" value="${init?.minutes||""}" placeholder="ej. 10"/></div>
     <div class="fg"><label class="fl">Notas <span style="color:var(--tm)">(opcional)</span></label><textarea class="fi" id="${id}-notes" rows="3" style="resize:none" placeholder="Descripción, variantes, material...">${esc(init?.notes||"")}</textarea></div>
     <button class="btn-p" onclick="saveDrill('${id}','${init?.id||""}')">${init?"Guardar":"Añadir al catálogo"}</button>
-    ${init?`<button class="btn-s" onclick="deleteDrill('${init.id}')" style="color:#f87171">🗑 Eliminar del catálogo</button>`:""}
+    ${init?`<button class="btn-s" onclick="deleteDrill('${init.id}')" style="color:#ef4444">🗑 Eliminar del catálogo</button>`:""}
     <button class="btn-s" onclick="_closeModal('${id}')">Cancelar</button>
   </div>`;
   document.body.appendChild(el);
@@ -10855,7 +10854,7 @@ function openInjuryRecoveryModal(pid){
     <div class="mtitle">🚑 Lesión activa</div>
     <div class="msub">👤 ${esc(p.name)}${p.number!=null?` · #${p.number}`:""}</div>
     <div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);border-radius:10px;padding:12px 14px;margin-bottom:12px">
-      <div style="font-weight:700;font-size:14px;color:#f87171;margin-bottom:6px">Lleva ${days} día${days===1?"":"s"} lesionado</div>
+      <div style="font-weight:700;font-size:14px;color:#ef4444;margin-bottom:6px">Lleva ${days} día${days===1?"":"s"} lesionado</div>
       ${inj.startDate?`<div style="font-size:12px;color:var(--td)">Desde: ${fd(inj.startDate,false)}</div>`:""}
       ${origLbl?`<div style="font-size:12px;color:var(--td);margin-top:2px">Origen: ${esc(origLbl)}</div>`:""}
       ${typeLbl?`<div style="font-size:12px;color:var(--td);margin-top:2px">Tipo: ${esc(typeLbl)}</div>`:""}
@@ -11082,7 +11081,7 @@ function openIncidentModal(pid){
         ${inc.consequence?`<div style="font-size:12px;color:var(--td);font-style:italic">↳ ${esc(inc.consequence)}</div>`:""}
         <div style="display:flex;gap:6px;margin-top:8px">
           <button onclick="openIncidentEditModal('${pid}','${inc.id}')" style="flex:1;padding:6px;border-radius:6px;border:1px solid var(--border);background:var(--s3);color:var(--td);font-size:12px;font-weight:700;cursor:pointer">✏️ Editar</button>
-          <button onclick="deleteIncident('${pid}','${inc.id}')" style="flex:1;padding:6px;border-radius:6px;border:none;background:rgba(239,68,68,.1);color:#f87171;font-size:12px;font-weight:700;cursor:pointer">🗑 Borrar</button>
+          <button onclick="deleteIncident('${pid}','${inc.id}')" style="flex:1;padding:6px;border-radius:6px;border:none;background:rgba(239,68,68,.1);color:#ef4444;font-size:12px;font-weight:700;cursor:pointer">🗑 Borrar</button>
         </div>
       </div>`;
     }).join("");
@@ -11237,19 +11236,19 @@ function openDeleteConfirm(teamId,date,isOpt){
   const p2=pc(pr,players.length);
   const t=S.teams.find(x=>x.id===teamId);
   const optType=_optTypeOf(isOpt);
-  const optBadge=isOpt?`<span style="font-size:12px;font-weight:800;color:#c084fc;background:rgba(168,85,247,.12);border-radius:5px;padding:1px 6px;margin-left:6px">${optType==="tecnificacion"?"🎯 Tecnificación":"🙋 Voluntario"}</span>`:"";
+  const optBadge=isOpt?`<span style="font-size:12px;font-weight:800;color:#a855f7;background:rgba(168,85,247,.12);border-radius:5px;padding:1px 6px;margin-left:6px">${optType==="tecnificacion"?"🎯 Tecnificación":"🙋 Voluntario"}</span>`:"";
   const el=document.createElement("div");el.id="m-del";el.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.88);z-index:9999;display:flex;align-items:flex-end;justify-content:center;";
   el.onclick=e=>{if(e.target===el)el.remove();};
   el.innerHTML=`<div class="modal">
     <div class="mhandle"></div>
-    <div class="mtitle" style="color:#f87171">⚠️ Borrar sesión</div>
+    <div class="mtitle" style="color:#ef4444">⚠️ Borrar sesión</div>
     <div class="danger-box">
       <div style="font-family:var(--font-d);font-weight:700;font-size:16px;margin-bottom:6px">📅 ${fd(date,false)}${optBadge}</div>
       <div style="font-size:13px;color:var(--td)">${isOpt?"Asistencia (no oficial)":"Asistencia"}: ${p2}% · ${pr}/${players.length} jugadores</div>
       ${sess._notes?`<div style="font-size:12px;color:var(--tm);margin-top:2px">📝 ${esc(sess._notes.slice(0,60))}</div>`:""}
     </div>
     <div style="background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);border-radius:10px;padding:14px;margin-bottom:16px">
-      <div style="font-weight:700;color:#f87171;margin-bottom:6px;font-size:15px">⛔ Acción irreversible</div>
+      <div style="font-weight:700;color:#ef4444;margin-bottom:6px;font-size:15px">⛔ Acción irreversible</div>
       <div style="font-size:13px;color:var(--td);line-height:1.6">Se eliminarán todos los datos de esta sesión. <b>No hay vuelta atrás.</b></div>
     </div>
     <label style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;cursor:pointer;padding:14px;background:var(--s2);border-radius:8px;min-height:48px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none">
@@ -11597,7 +11596,7 @@ function openPlayerSheet(pid){
   el.innerHTML=`<div class="modal" style="padding-bottom:calc(18px + env(safe-area-inset-bottom))"><div class="mhandle"></div>
     <div style="font-family:var(--font-d);font-weight:900;font-size:19px;margin:0 6px 6px">${p.number!=null?"#"+esc(String(p.number))+" ":""}${esc(p.name)}</div>
     ${row("✏️","Editar datos",`openPlayerModal(pl(S.teamId).find(x=>x.id==='${p.id}'))`)}
-    ${!_mod("injuries")?"":row("🚑",isInj?`Lesión <span style="color:#f87171">· dar de alta o editar</span>`:"Marcar lesión",`openInjuryModal('${p.id}')`)}
+    ${!_mod("injuries")?"":row("🚑",isInj?`Lesión <span style="color:#ef4444">· dar de alta o editar</span>`:"Marcar lesión",`openInjuryModal('${p.id}')`)}
     ${S.cfg.features.incidents?row("⚠️",`Incidencias${inc?` <span style="color:#f59e0b">(${inc})</span>`:""}`,`openIncidentModal('${p.id}')`):""}
     ${row("🗑","Quitar de la plantilla",`delPlayer('${p.id}')`,"#ef4444")}
     <button class="btn-s" style="margin-top:12px" onclick="document.getElementById('m-player-sheet').remove()">Cerrar</button>
@@ -12945,14 +12944,14 @@ function trainingNoteScreen(){
     ?`<div class="fg"><label class="fl">📷 Foto del planteamiento</label><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <img src="${note.foto}" onclick="_tnOpenPhotoPreview('${S.teamId}','${S.date}')" style="width:44px;height:44px;border-radius:8px;object-fit:cover;cursor:pointer;border:1px solid var(--border);flex-shrink:0"/>
         <button onclick="document.getElementById('tn-photo-input').click()" style="font-size:12px;font-weight:700;color:var(--orange);background:rgba(240,99,24,.1);border:1px solid rgba(240,99,24,.3);border-radius:8px;cursor:pointer;padding:7px 10px">🔄 Cambiar</button>
-        <button onclick="_tnRemovePhoto()" style="font-size:12px;font-weight:700;color:#f87171;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;cursor:pointer;padding:7px 10px">✕ Quitar</button>
+        <button onclick="_tnRemovePhoto()" style="font-size:12px;font-weight:700;color:#ef4444;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;cursor:pointer;padding:7px 10px">✕ Quitar</button>
       </div><input type="file" id="tn-photo-input" accept="image/*" style="display:none" onchange="_tnHandlePhoto(this)"/></div>`
     :`<div class="fg"><button onclick="document.getElementById('tn-photo-input').click()" style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--tm);background:var(--s2);border:1px solid var(--border);border-radius:8px;cursor:pointer;padding:8px 12px">📷 Foto del planteamiento (opcional)</button><input type="file" id="tn-photo-input" accept="image/*" style="display:none" onchange="_tnHandlePhoto(this)"/></div>`;
   const coachLine=note.coachName?`<div style="font-size:12px;color:var(--tm);margin-top:2px">📝 Registrado por ${esc(note.coachName)}</div>`:"";
   return`<header class="header"><div class="hrow">
     <button class="bbtn" aria-label="Volver" onclick="navBack()">←</button>
     <div style="flex:1;min-width:0"><div style="font-family:var(--font-d);font-weight:900;font-size:17px">📝 Notas de entrenamiento</div><div style="font-size:12px;color:var(--orange);font-weight:700">${esc(t.name)} · ${cap(fd(S.date,true))}</div>${coachLine}</div>
-    <button onclick="_tnShare('${S.teamId}','${S.date}')" style="width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#128c7e,#0b6e63);border:none;cursor:pointer;font-size:16px;flex-shrink:0" title="Compartir">📤</button>
+    <button onclick="_tnShare('${S.teamId}','${S.date}')" style="width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:16px;flex-shrink:0" title="Compartir">📤</button>
     <button class="bbtn" onclick="navTo('trainingNotesWeek',{teamId:S.teamId})" title="Ver semana">🗓️</button>
   </div></header>
   <div class="content">
@@ -13161,7 +13160,7 @@ function _hoyAddPickOptional(kind){
     </label>`).join("")}</div>
     <div class="fg" style="margin-bottom:10px"><label class="fl">🕐 Hora <span style="color:var(--tm);font-weight:500;text-transform:none;letter-spacing:0">· opcional</span></label><input type="time" class="fi" id="hoy-opt-time"/></div>
     <div style="font-size:12px;color:var(--tm);margin-bottom:10px;line-height:1.5">Podrás pasar lista con normalidad en cada equipo, pero las ausencias aquí nunca contarán para el % oficial.</div>
-    <button class="btn-p" onclick="_hoyAddCommitOptional('${kind}')" style="background:linear-gradient(135deg,#7e3ad1,#6b21b8)">${titleIc} Crear ${titleTx.toLowerCase()}</button>
+    <button class="btn-p" onclick="_hoyAddCommitOptional('${kind}')" style="background:linear-gradient(135deg,#a855f7,#7e22ce)">${titleIc} Crear ${titleTx.toLowerCase()}</button>
     <button class="btn-s" onclick="document.getElementById('m-hoy-add')?.remove()" style="margin-top:6px">Cancelar</button>`;
 }
 // v3.0.0-dev.106 · B-VOLTECH3: ahora escribe en la clave OPCIONAL propia
@@ -13205,7 +13204,7 @@ function _showInstallBanner(){
   if(document.getElementById("install-banner"))return;
   const b=document.createElement("div");b.id="install-banner";
   b.style.cssText="position:fixed;top:68px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#0d2244,#1a3a6b);border:1px solid rgba(240,99,24,.4);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:999;max-width:398px;width:calc(100% - 32px);box-shadow:0 4px 20px rgba(0,0,0,.5);";
-  b.innerHTML=`<img src="${_ICON_SVG_URL}" style="width:32px;height:32px;border-radius:8px;flex-shrink:0"/><div style="flex:1"><div style="font-weight:800;font-size:14px;color:#eef2ff">Instalar Kortline</div><div style="font-size:12px;color:#a3bbdb">Añadir a pantalla de inicio</div></div><button onclick="installPWA()" style="background:var(--orangeG);border:none;border-radius:8px;padding:8px 14px;color:white;font-weight:800;font-size:13px;cursor:pointer">Instalar</button><button onclick="_hideInstallBanner()" style="background:none;border:none;color:#3a5a80;cursor:pointer;font-size:18px;padding:0 4px">✕</button>`;
+  b.innerHTML=`<img src="${_ICON_SVG_URL}" style="width:32px;height:32px;border-radius:8px;flex-shrink:0"/><div style="flex:1"><div style="font-weight:800;font-size:14px;color:#eef2ff">Instalar Kortline</div><div style="font-size:12px;color:#7a9cc8">Añadir a pantalla de inicio</div></div><button onclick="installPWA()" style="background:var(--orangeG);border:none;border-radius:8px;padding:8px 14px;color:white;font-weight:800;font-size:13px;cursor:pointer">Instalar</button><button onclick="_hideInstallBanner()" style="background:none;border:none;color:#3a5a80;cursor:pointer;font-size:18px;padding:0 4px">✕</button>`;
   document.getElementById("root").appendChild(b);
 }
 function _hideInstallBanner(){document.getElementById("install-banner")?.remove();}
@@ -13314,7 +13313,7 @@ function matchList(){
   const seasonBar=matches.length===0?"":`${(S.cfg.seasons||[]).length?`<div style="font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--td);margin:0 2px 6px">🟢 Balance de la temporada actual</div>`:""}<div class="season-bar">
     <div style="flex:1;text-align:center"><div class="season-sv" style="color:#22c55e">${st.w}</div><div class="season-sl">Victorias</div></div>
     <div style="width:1px;background:var(--border);height:36px"></div>
-    <div style="flex:1;text-align:center"><div class="season-sv" style="color:#f87171">${st.l}</div><div class="season-sl">Derrotas</div></div>
+    <div style="flex:1;text-align:center"><div class="season-sv" style="color:#ef4444">${st.l}</div><div class="season-sl">Derrotas</div></div>
     <div style="width:1px;background:var(--border);height:36px"></div>
     <div style="flex:1;text-align:center"><div class="season-sv" style="color:#f59e0b">${st.d}</div><div class="season-sl">Empates</div></div>
     <div style="width:1px;background:var(--border);height:36px"></div>
@@ -13618,14 +13617,14 @@ function matchDetail(){
     ${manualStatsSectionHtml}
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:16px">
       ${m.finished&&hasLive?`<button onclick="navTo('matchSummary',{teamId:S.teamId,matchId:S.matchId,_fromDetail:true})" style="width:48px;height:48px;border-radius:8px;background:rgba(240,99,24,.15);border:1px solid rgba(240,99,24,.4);color:var(--orange);cursor:pointer;font-size:20px" title="Estadísticas y PDF">📊</button>`:""}
-      <button onclick="shareMatchResult()" style="width:48px;height:48px;border-radius:8px;background:linear-gradient(135deg,#128c7e,#0b6e63);border:none;cursor:pointer;font-size:20px" title="Compartir resultado">📤</button>
+      <button onclick="shareMatchResult()" style="width:48px;height:48px;border-radius:8px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:20px" title="Compartir resultado">📤</button>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
       <div style="font-family:var(--font-d);font-weight:900;font-size:17px">
         👥 Convocatoria <span style="font-weight:400;font-size:13px;color:var(--td)">${convCount}/${sorted.length} · ⭐${titCount}</span>
       </div>
       <div style="display:flex;gap:6px">
-        ${convCount>0?`<button onclick="shareMatchConv()" style="padding:6px 10px;border-radius:8px;background:linear-gradient(135deg,#128c7e,#0b6e63);border:none;cursor:pointer;font-size:13px;font-weight:700;color:white">📤 Lista</button>`:""}
+        ${convCount>0?`<button onclick="shareMatchConv()" style="padding:6px 10px;border-radius:8px;background:linear-gradient(135deg,#25d366,#128c7e);border:none;cursor:pointer;font-size:13px;font-weight:700;color:white">📤 Lista</button>`:""}
         <button onclick="openConvSetup()" style="background:rgba(249,115,22,.15);color:var(--orange);border:1px solid rgba(249,115,22,.3);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:700">✏️ Editar</button>
       </div>
     </div>
@@ -13637,10 +13636,10 @@ function matchDetail(){
     <div style="background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.25);border-radius:10px;padding:10px 14px;margin-top:14px;display:flex;align-items:center;gap:10px">
       <span style="font-size:20px">🔴</span>
       <div style="flex:1">
-        <div style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#f87171">Plantilla Rival</div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#ef4444">Plantilla Rival</div>
         <div style="font-size:13px;color:var(--td);margin-top:2px">${(m.rivalPlayers||[]).length} jugadores · ${esc(m.rival||"Rival")}</div>
       </div>
-      <button onclick="openConvSetup()" style="background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:700">✏️ Editar</button>
+      <button onclick="openConvSetup()" style="background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:700">✏️ Editar</button>
     </div>`:""}
         ${FEATURE_LIVE_GAME&&!_mdPlayed&&!(m.live&&!m.finished)?`<button class="btn-p" style="margin-top:16px" onclick="S.screen='liveGame';render()">🔴 Iniciar en Vivo</button>`:""}
     <button class="btn-d" style="margin-top:8px" onclick="deleteMatchConfirm(S.matchId)">🗑 Eliminar partido</button>
@@ -13754,7 +13753,7 @@ function openMatchModal(init){
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--s2);border:1px solid var(--border);border-radius:10px;margin-bottom:12px">
       <div>
-        <div style="font-weight:700;font-size:14px">⚖️ Reglamento FIBA 2026-27 <span style="font-size:12px;font-weight:700;background:rgba(239,68,68,.18);color:#f87171;padding:2px 6px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;margin-left:4px">NUEVO</span></div>
+        <div style="font-weight:700;font-size:14px">⚖️ Reglamento FIBA 2026-27 <span style="font-size:12px;font-weight:700;background:rgba(239,68,68,.18);color:#ef4444;padding:2px 6px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;margin-left:4px">NUEVO</span></div>
         <div style="font-size:12px;color:var(--td);margin-top:2px">Vigente desde el 1 de octubre de 2026: la falta antideportiva desaparece (pasa a disruptiva/flagrante) y la técnica se divide en categoría 1/2. Actívalo solo cuando tu competición confirme que ya juega con este reglamento — si no, deja esto apagado y todo sigue como hasta ahora.</div>
       </div>
       <button id="${mid}-f26-btn" class="tswitch ${init?.fibaRules2026?'on':''}" onclick="this.classList.toggle('on')"></button>
@@ -14070,15 +14069,15 @@ function _convSetupHtml(m,t,step){
         ?'<div id="rp-empty" style="padding:18px;text-align:center;color:var(--tm);font-size:13px">Ningún jugador añadido aún</div>'
         :rp.sort((a,b)=>(a.number||99)-(b.number||99)).map(p=>`
         <div class="riv-row">
-          <div style="width:32px;height:32px;border-radius:7px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#f87171">${p.number||"?"}</div>
+          <div style="width:32px;height:32px;border-radius:7px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#ef4444">${p.number||"?"}</div>
           <div style="flex:1;font-size:14px;font-weight:600">${esc(p.name||"Sin nombre")}</div>
-          <button onclick="_rivDel('${p.id}')" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:6px;padding:5px 8px;cursor:pointer;color:#f87171;font-size:13px">🗑</button>
+          <button onclick="_rivDel('${p.id}')" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:6px;padding:5px 8px;cursor:pointer;color:#ef4444;font-size:13px">🗑</button>
         </div>`).join("")}
     </div>
     <div class="riv-add-row">
       <input type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" id="riv-num" class="fi" placeholder="#" style="width:64px;text-align:center;flex-shrink:0;font-size:16px;font-weight:700" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,2)"/>
       <input type="text" id="riv-name" class="fi" placeholder="Nombre del jugador" style="flex:1"/>
-      <button onclick="_rivAdd()" style="padding:10px 14px;border-radius:8px;border:none;background:rgba(239,68,68,.2);color:#f87171;font-weight:800;font-size:15px;cursor:pointer;flex-shrink:0">＋</button>
+      <button onclick="_rivAdd()" style="padding:10px 14px;border-radius:8px;border:none;background:rgba(239,68,68,.2);color:#ef4444;font-weight:800;font-size:15px;cursor:pointer;flex-shrink:0">＋</button>
     </div>`;
   // Tab header (only if rival enabled)
   const tabs=rivalEnabled?`
@@ -14098,7 +14097,7 @@ function _convSetupHtml(m,t,step){
         <div style="font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--orange)">CONVOCATORIA</div>
         <div style="font-weight:900;font-size:19px;margin-top:1px">${esc(m.rival||"Rival")} · ${m.date?fd(m.date,true):"Sin fecha"}</div>
       </div>
-      ${rivalEnabled?`<div style="font-size:12px;font-weight:700;background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:3px 8px">${step+1}/2</div>`:""}
+      ${rivalEnabled?`<div style="font-size:12px;font-weight:700;background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:3px 8px">${step+1}/2</div>`:""}
     </div>
     ${tabs}
     ${step===0?ourStep:rivalStep}
@@ -14133,9 +14132,9 @@ function _convGoStep(step){
 // aparece cuando hay un override real (Ausente/Tarde/Justificado), que es
 // el único caso que de verdad merece destacarse.
 const CONV_ATT_BADGE={
-  absent:{l:"Ausente",c:"#f87171",bg:"rgba(239,68,68,.15)"},
-  late:{l:"Tarde",c:"#fbbf24",bg:"rgba(245,158,11,.15)"},
-  excused:{l:"Justif.",c:"#9aa6b8",bg:"rgba(107,114,128,.15)"}
+  absent:{l:"Ausente",c:"#ef4444",bg:"rgba(239,68,68,.15)"},
+  late:{l:"Tarde",c:"#f59e0b",bg:"rgba(245,158,11,.15)"},
+  excused:{l:"Justif.",c:"#6b7280",bg:"rgba(107,114,128,.15)"}
 };
 // v3.0.0-dev.89 · B-MATCHATT4: botón de asistencia compartido entre el
 // wizard (_convRowInner → _convCycleAtt) y la lista de Convocatoria del
@@ -14151,10 +14150,10 @@ function _attControlBtnHtml(m,pid,fnName){
 }
 // v1.7.6: render in-place de una fila (sin tocar el DOM completo, mantiene scroll)
 function _convRowInner(p,t,m,inConv,isTit,isCap){
-  const guestBadge=p.guest?'<span style="background:rgba(139,92,246,.18);color:#a78bfa;border:1px solid rgba(139,92,246,.35);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px;margin-left:6px">🔄 PUNTUAL</span>':"";
+  const guestBadge=p.guest?'<span style="background:rgba(139,92,246,.18);color:#8b5cf6;border:1px solid rgba(139,92,246,.35);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px;margin-left:6px">🔄 PUNTUAL</span>':"";
   const attControlHtml=_attControlBtnHtml(m,p.id,"_convCycleAtt");
   return`<div class="conv-cb ${inConv?"on":""}">${inConv?"✓":""}</div>
-    <div class="pnum" style="background:${t.color};color:${_ink(t.color)};width:32px;height:32px;border-radius:8px;font-size:13px">${p.number||"?"}</div>
+    <div class="pnum" style="background:linear-gradient(135deg,${t.color},${t.color}88);width:32px;height:32px;border-radius:8px;font-size:13px">${p.number||"?"}</div>
     <div style="flex:1;min-width:0">
       <div style="font-weight:600;font-size:15px">${esc(p.name)}${isCap?'<span style="background:rgba(234,179,8,.2);color:#eab308;border:1px solid rgba(234,179,8,.3);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px;margin-left:6px">(C)</span>':""}${guestBadge}</div>
       <div style="font-size:12px;color:var(--td)">${esc(p.position||"")}</div>
@@ -14684,7 +14683,7 @@ function toggleReducedMinutesDismiss(pid){if(!_requireEdit(S.teamId))return fals
 //     principal para el día a día de un partido normal.
 function _mdConvRowHtml(p,t,m,inConv,isTit,isCap,redInfo){
   return`<div class="conv-check ${inConv?"on":""}">${inConv?"✓":""}</div>
-    <div class="pnum" style="background:${t.color};color:${_ink(t.color)};width:32px;height:32px;border-radius:8px;font-size:13px">${p.number||"?"}</div>
+    <div class="pnum" style="background:linear-gradient(135deg,${t.color},${t.color}88);width:32px;height:32px;border-radius:8px;font-size:13px">${p.number||"?"}</div>
     <div style="flex:1"><div style="font-weight:600;font-size:15px">${esc(p.name)}${isCap?`<span style="background:rgba(234,179,8,.2);color:#eab308;border:1px solid rgba(234,179,8,.3);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px;margin-left:6px">(C)</span>`:""}${redInfo?`<span style="background:rgba(107,114,128,.25);color:#9ca3af;border:1px solid rgba(107,114,128,.4);border-radius:5px;font-size:12px;font-weight:800;padding:1px 5px;margin-left:6px" title="${redInfo.label}">🪑</span>`:""}</div><div style="font-size:12px;color:var(--td)">${esc(p.position||"")}</div></div>
     ${inConv?`<div style="display:flex;gap:6px;align-items:center" onclick="event.stopPropagation()">
       ${_attControlBtnHtml(m,p.id,"_mdCycleAtt")}
@@ -14904,9 +14903,9 @@ function _showIdentityGate(){
   const coaches=S.cfg.coaches||[];
   el.innerHTML=`<div style="width:100%;max-width:340px;text-align:center">
     <div style="font-size:22px;font-weight:900;color:#f0f4ff;margin-bottom:6px">🏀 Kortline</div>
-    <div style="font-size:13px;color:#a3bbdb;margin-bottom:20px">¿Quién eres? Elige tu nombre para entrar con tus permisos.</div>
+    <div style="font-size:13px;color:#7a9cc8;margin-bottom:20px">¿Quién eres? Elige tu nombre para entrar con tus permisos.</div>
     <div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto">
-      ${coaches.map(c=>`<button onclick="_identityTap('${c.id}')" style="width:100%;padding:14px;border:1.5px solid #1e3a5f;border-radius:10px;background:#0d1a2e;color:#f0f4ff;font-size:15px;font-weight:700;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</span><span style="font-size:12px;color:#a3bbdb;font-weight:600;white-space:nowrap">${_roleLabel(c.role)}</span></button>`).join("")}
+      ${coaches.map(c=>`<button onclick="_identityTap('${c.id}')" style="width:100%;padding:14px;border:1.5px solid #1e3a5f;border-radius:10px;background:#0d1a2e;color:#f0f4ff;font-size:15px;font-weight:700;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</span><span style="font-size:12px;color:#7a9cc8;font-weight:600;white-space:nowrap">${_roleLabel(c.role)}</span></button>`).join("")}
     </div>
     <div style="font-size:12px;color:#3a5a80;margin-top:16px;line-height:1.5">¿No apareces en la lista? Pide al superadmin del club que te añada desde Ajustes → Entrenadores y permisos.</div>
   </div>`;
@@ -15007,10 +15006,10 @@ function _showPinModal(c,mode){
   const sub=mode==="enter"?"Escribe tu contraseña para entrar.":mode==="create"?"Así nadie más podrá entrar con tu nombre. Mínimo 4 caracteres (puede ser un número).":"Escribe la actual y la nueva.";
   el.innerHTML=`<div style="width:100%;max-width:340px;text-align:center">
     <div style="font-size:20px;font-weight:900;color:#f0f4ff;margin-bottom:6px">${title}</div>
-    <div style="font-size:13px;color:#a3bbdb;margin-bottom:18px;line-height:1.5">${sub}</div>
+    <div style="font-size:13px;color:#7a9cc8;margin-bottom:18px;line-height:1.5">${sub}</div>
     ${mode==="change"&&c.pinHash?inp("pin-old","Contraseña actual"):""}
     ${mode==="enter"?inp("pin-1","Contraseña"):inp("pin-1","Nueva contraseña")+inp("pin-2","Repítela")}
-    <div id="pin-msg" style="color:#f87171;font-size:13px;min-height:18px;margin-bottom:10px"></div>
+    <div id="pin-msg" style="color:#ef4444;font-size:13px;min-height:18px;margin-bottom:10px"></div>
     <button id="pin-ok" class="btn-p" style="margin:0 0 8px" onclick="_submitPinModal('${c.id}','${mode}')">${mode==="enter"?"Entrar":"Guardar contraseña"}</button>
     <button class="btn-s" style="margin:0" onclick="_cancelPinModal('${mode}')">${mode==="change"?"Cancelar":"← Elegir otro nombre"}</button>
     ${mode==="enter"?`<div style="font-size:12px;color:#3a5a80;margin-top:14px;line-height:1.5">¿La has olvidado? Pide al superadmin que la restablezca (Ajustes → Entrenadores).</div>`:""}
@@ -17315,12 +17314,12 @@ function matchSummaryScreen(){
         <td style="font-weight:900;color:${_tc}">${pts}</td>
         <td>${st.p2m||0}/${t2a}</td><td>${st.p3m||0}/${t3a}</td><td>${st.p1m||0}/${t1a}</td>
         <td style="color:var(--td)">${efg||0}%</td>
-        <td style="color:#c084fc">${st.ro||0}</td><td style="color:#9ca3af">${st.rd||0}</td>
+        <td style="color:#a855f7">${st.ro||0}</td><td style="color:#9ca3af">${st.rd||0}</td>
         <td style="color:#06b6d4">${st.ast||0}</td>
         <td style="color:${fc}">${f}</td>
         <td style="color:#0ea5e9">${st.frecv||0}</td>
-        <td style="color:#7db0ff">${st.stl||0}</td><td style="color:#a78bfa">${st.blk||0}</td>
-        <td style="color:#f87171">${st.to||0}</td>
+        <td style="color:#3b82f6">${st.stl||0}</td><td style="color:#8b5cf6">${st.blk||0}</td>
+        <td style="color:#ef4444">${st.to||0}</td>
         <td style="color:${pmColor};font-weight:800">${pmStr}</td>
         <td style="color:${effColor};font-weight:800">${eff}</td>
       </tr>`;
@@ -17343,12 +17342,12 @@ function matchSummaryScreen(){
       <td style="color:${_tc}">${tPts}</td>
       <td>${tT2m}/${tT2a}</td><td>${tT3m}/${tT3a}</td><td>${tT1m}/${tT1a}</td>
       <td style="color:var(--td)">${tEfg}%</td>
-      <td style="color:#c084fc">${tRo}</td><td style="color:#9ca3af">${tRd}</td>
+      <td style="color:#a855f7">${tRo}</td><td style="color:#9ca3af">${tRd}</td>
       <td style="color:#06b6d4">${tAst}</td>
       <td style="color:${tF>=10?"#ef4444":"var(--td)"}">${tF}</td>
       <td style="color:#0ea5e9">${tFrecv}</td>
-      <td style="color:#7db0ff">${tStl}</td><td style="color:#a78bfa">${tBlk}</td>
-      <td style="color:#f87171">${tTo}</td>
+      <td style="color:#3b82f6">${tStl}</td><td style="color:#8b5cf6">${tBlk}</td>
+      <td style="color:#ef4444">${tTo}</td>
       <td style="color:var(--td)">—</td>
       <td style="color:var(--tx)">${tEff}</td>
     </tr>`;
@@ -17361,18 +17360,18 @@ function matchSummaryScreen(){
           <th style="color:${_tc}">PTS</th>
           <th>T2</th><th>T3</th><th>TL</th>
           <th title="eFG%">eFG%</th>
-          <th style="color:#c084fc">RO</th><th style="color:#9ca3af">RD</th>
+          <th style="color:#a855f7">RO</th><th style="color:#9ca3af">RD</th>
           <th style="color:#06b6d4">AST</th><th>F</th>
           <th style="color:#0ea5e9" title="Faltas recibidas">FR</th>
-          <th style="color:#7db0ff">ROB</th><th style="color:#a78bfa">TAP</th>
-          <th style="color:#f87171">PER</th>
+          <th style="color:#3b82f6">ROB</th><th style="color:#8b5cf6">TAP</th>
+          <th style="color:#ef4444">PER</th>
           <th>+/-</th><th>EFF</th>
         </tr></thead>
         <tbody>${rows}${totRow}</tbody>
       </table>
     </div>
     <div style="display:flex;gap:8px;margin-top:12px">
-      <button onclick="shareMatchResult()" style="flex:1;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#128c7e,#0b6e63);color:white;font-weight:800;font-size:14px;cursor:pointer">💬 Compartir resultado</button>
+      <button onclick="shareMatchResult()" style="flex:1;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#25d366,#128c7e);color:white;font-weight:800;font-size:14px;cursor:pointer">💬 Compartir resultado</button>
       <button onclick="_copyMatchStats()" style="flex:1;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--s2);color:var(--tx);font-weight:800;font-size:14px;cursor:pointer">📋 Copiar stats</button>
     </div>
     <button onclick="exportMatchStatsPDF()" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid rgba(240,99,24,.4);background:rgba(240,99,24,.12);color:var(--orange);font-weight:800;font-size:14px;cursor:pointer">📄 Exportar PDF del partido</button>`;
@@ -19120,11 +19119,11 @@ function _confirmTyped(msg, requiredText, confirmLabel, onConfirm){
   el.innerHTML=`<div style="background:var(--s);border:1px solid rgba(239,68,68,.35);border-radius:16px;padding:22px;width:100%;max-width:360px;box-shadow:0 8px 40px rgba(0,0,0,.7)">
     <div style="text-align:center;margin-bottom:14px">
       <div style="font-size:32px;margin-bottom:6px">⛔</div>
-      <div style="font-weight:900;font-size:16px;color:#f87171">Acción irreversible</div>
+      <div style="font-weight:900;font-size:16px;color:#ef4444">Acción irreversible</div>
     </div>
     <div style="font-size:14px;line-height:1.6;color:var(--tx);margin-bottom:16px;text-align:center">${msg}</div>
     <div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:10px;padding:12px;margin-bottom:14px">
-      <div style="font-size:12px;color:var(--td);margin-bottom:6px">Escribe <b style="color:#f87171;letter-spacing:1px">${requiredText}</b> para confirmar:</div>
+      <div style="font-size:12px;color:var(--td);margin-bottom:6px">Escribe <b style="color:#ef4444;letter-spacing:1px">${requiredText}</b> para confirmar:</div>
       <input id="confirm-typed-input" class="fi" placeholder="${requiredText}" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" oninput="
         this.value=this.value.toUpperCase();
         const ok=this.value.trim()===document.getElementById('m-confirm-typed')._req.toUpperCase();
@@ -19202,8 +19201,8 @@ try{
     if(dirty){save();render();}
   }catch(e){}
 })();
-var _isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&"ontouchend" in document);var _isSA=window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone===true;var _isAndroid=/Android/.test(navigator.userAgent);if(_isIOS&&!_isSA&&Object.keys(S.sessions).length&&!localStorage.getItem("cbj-ios-never")&&!sessionStorage.getItem("cbj-ios-dismiss")){setTimeout(function(){var el=document.createElement("div");el.id="ios-ig";el.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);z-index:99999;display:flex;align-items:flex-end;justify-content:center;";el.onclick=function(e){if(e.target===el){el.remove();sessionStorage.setItem("cbj-ios-dismiss","1");}};el.innerHTML='<div style="background:#0d1a2e;border-radius:20px 20px 0 0;border-top:1px solid #1e3a5f;width:100%;max-width:430px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));animation:slideUp .3s ease-out"><div style="width:34px;height:4px;background:#1a3050;border-radius:2px;margin:0 auto 20px"></div><div style="text-align:center;margin-bottom:20px"><img src="'+_FULL_SVG_URL+'" style="height:48px;margin-bottom:14px;display:block;margin-left:auto;margin-right:auto"/><div style="font-size:14px;color:#a3bbdb;line-height:1.5">A\u00f1ade la app a tu pantalla de inicio</div></div><div style="background:#122236;border:1px solid #1e3a5f;border-radius:14px;padding:18px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #1e3a5f"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">1</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">Pulsa Compartir</div><div style="font-size:13px;color:#a3bbdb">El icono &#x2B06;&#xFE0F; en la barra inferior de Safari</div></div></div><div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #1e3a5f"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">2</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">Desliza hacia abajo</div><div style="font-size:13px;color:#a3bbdb">Baja en el men\u00fa y busca <b style=\"color:#f0f4ff\">A\u00f1adir a pantalla de inicio</b></div></div></div><div style="display:flex;align-items:center;gap:12px"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">3</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">Pulsa A\u00f1adir</div><div style="font-size:13px;color:#a3bbdb">\u00a1Listo! Aparecer\u00e1 como una app m\u00e1s</div></div></div></div><button onclick="document.getElementById(\'ios-ig\').remove();sessionStorage.setItem(\'cbj-ios-dismiss\',\'1\')" style="width:100%;padding:14px;border-radius:10px;border:none;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(135deg,#f97316,#c2410c);color:white">\u{1F44D} Entendido</button><a href="instalar.html" style="display:block;text-align:center;margin-top:12px;color:#f97316;font-size:13px;font-weight:700;text-decoration:none">📖 Ver la guía con dibujos</a><div style="text-align:center;margin-top:6px"><button onclick="document.getElementById(\'ios-ig\').remove();localStorage.setItem(\'cbj-ios-never\',\'1\')" style="background:none;border:none;color:#3a5a80;font-size:13px;cursor:pointer">No volver a mostrar</button></div></div>';document.body.appendChild(el);},2000);}
-if(_isAndroid&&!_isSA&&Object.keys(S.sessions).length&&!localStorage.getItem("cbj-android-never")&&!sessionStorage.getItem("cbj-android-dismiss")){setTimeout(function(){if(document.getElementById("install-banner"))return;var b=document.createElement("div");b.id="android-ig";b.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);z-index:99999;display:flex;align-items:flex-end;justify-content:center;";b.onclick=function(e){if(e.target===b){b.remove();sessionStorage.setItem("cbj-android-dismiss","1");}};b.innerHTML='<div style="background:#0d1a2e;border-radius:20px 20px 0 0;border-top:1px solid #1e3a5f;width:100%;max-width:430px;padding:24px 20px 32px;animation:slideUp .3s ease-out"><div style="width:34px;height:4px;background:#1a3050;border-radius:2px;margin:0 auto 20px"></div><div style="text-align:center;margin-bottom:20px"><img src="'+_FULL_SVG_URL+'" style="height:48px;margin-bottom:14px;display:block;margin-left:auto;margin-right:auto"/><div style="font-size:14px;color:#a3bbdb;line-height:1.5">A\u00f1ade la app a tu pantalla de inicio</div></div><div style="background:#122236;border:1px solid #1e3a5f;border-radius:14px;padding:18px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #1e3a5f"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">1</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">Abre el men\u00fa de Chrome</div><div style="font-size:13px;color:#a3bbdb">Pulsa los 3 puntos \u22EE en la esquina superior</div></div></div><div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #1e3a5f"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">2</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">A\u00f1adir a pantalla de inicio</div><div style="font-size:13px;color:#a3bbdb">O \u201cInstalar aplicaci\u00f3n\u201d si aparece</div></div></div><div style="display:flex;align-items:center;gap:12px"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">3</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">Confirma con Instalar</div><div style="font-size:13px;color:#a3bbdb">\u00a1Listo! Se crear\u00e1 el icono en tu inicio</div></div></div></div><button onclick="document.getElementById(\'android-ig\').remove();sessionStorage.setItem(\'cbj-android-dismiss\',\'1\')" style="width:100%;padding:14px;border-radius:10px;border:none;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(135deg,#f97316,#c2410c);color:white">\u{1F44D} Entendido</button><a href="instalar.html" style="display:block;text-align:center;margin-top:12px;color:#f97316;font-size:13px;font-weight:700;text-decoration:none">📖 Ver la guía con dibujos</a><div style="text-align:center;margin-top:6px"><button onclick="document.getElementById(\'android-ig\').remove();localStorage.setItem(\'cbj-android-never\',\'1\')" style="background:none;border:none;color:#3a5a80;font-size:13px;cursor:pointer">No volver a mostrar</button></div></div>';document.body.appendChild(b);},3000);}
+var _isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&"ontouchend" in document);var _isSA=window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone===true;var _isAndroid=/Android/.test(navigator.userAgent);if(_isIOS&&!_isSA&&Object.keys(S.sessions).length&&!localStorage.getItem("cbj-ios-never")&&!sessionStorage.getItem("cbj-ios-dismiss")){setTimeout(function(){var el=document.createElement("div");el.id="ios-ig";el.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);z-index:99999;display:flex;align-items:flex-end;justify-content:center;";el.onclick=function(e){if(e.target===el){el.remove();sessionStorage.setItem("cbj-ios-dismiss","1");}};el.innerHTML='<div style="background:#0d1a2e;border-radius:20px 20px 0 0;border-top:1px solid #1e3a5f;width:100%;max-width:430px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));animation:slideUp .3s ease-out"><div style="width:34px;height:4px;background:#1a3050;border-radius:2px;margin:0 auto 20px"></div><div style="text-align:center;margin-bottom:20px"><img src="'+_FULL_SVG_URL+'" style="height:48px;margin-bottom:14px;display:block;margin-left:auto;margin-right:auto"/><div style="font-size:14px;color:#7a9cc8;line-height:1.5">A\u00f1ade la app a tu pantalla de inicio</div></div><div style="background:#122236;border:1px solid #1e3a5f;border-radius:14px;padding:18px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #1e3a5f"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">1</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">Pulsa Compartir</div><div style="font-size:13px;color:#7a9cc8">El icono &#x2B06;&#xFE0F; en la barra inferior de Safari</div></div></div><div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #1e3a5f"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">2</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">Desliza hacia abajo</div><div style="font-size:13px;color:#7a9cc8">Baja en el men\u00fa y busca <b style=\"color:#f0f4ff\">A\u00f1adir a pantalla de inicio</b></div></div></div><div style="display:flex;align-items:center;gap:12px"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">3</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">Pulsa A\u00f1adir</div><div style="font-size:13px;color:#7a9cc8">\u00a1Listo! Aparecer\u00e1 como una app m\u00e1s</div></div></div></div><button onclick="document.getElementById(\'ios-ig\').remove();sessionStorage.setItem(\'cbj-ios-dismiss\',\'1\')" style="width:100%;padding:14px;border-radius:10px;border:none;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(135deg,#f97316,#c2410c);color:white">\u{1F44D} Entendido</button><a href="instalar.html" style="display:block;text-align:center;margin-top:12px;color:#f97316;font-size:13px;font-weight:700;text-decoration:none">📖 Ver la guía con dibujos</a><div style="text-align:center;margin-top:6px"><button onclick="document.getElementById(\'ios-ig\').remove();localStorage.setItem(\'cbj-ios-never\',\'1\')" style="background:none;border:none;color:#3a5a80;font-size:13px;cursor:pointer">No volver a mostrar</button></div></div>';document.body.appendChild(el);},2000);}
+if(_isAndroid&&!_isSA&&Object.keys(S.sessions).length&&!localStorage.getItem("cbj-android-never")&&!sessionStorage.getItem("cbj-android-dismiss")){setTimeout(function(){if(document.getElementById("install-banner"))return;var b=document.createElement("div");b.id="android-ig";b.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);z-index:99999;display:flex;align-items:flex-end;justify-content:center;";b.onclick=function(e){if(e.target===b){b.remove();sessionStorage.setItem("cbj-android-dismiss","1");}};b.innerHTML='<div style="background:#0d1a2e;border-radius:20px 20px 0 0;border-top:1px solid #1e3a5f;width:100%;max-width:430px;padding:24px 20px 32px;animation:slideUp .3s ease-out"><div style="width:34px;height:4px;background:#1a3050;border-radius:2px;margin:0 auto 20px"></div><div style="text-align:center;margin-bottom:20px"><img src="'+_FULL_SVG_URL+'" style="height:48px;margin-bottom:14px;display:block;margin-left:auto;margin-right:auto"/><div style="font-size:14px;color:#7a9cc8;line-height:1.5">A\u00f1ade la app a tu pantalla de inicio</div></div><div style="background:#122236;border:1px solid #1e3a5f;border-radius:14px;padding:18px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #1e3a5f"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">1</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">Abre el men\u00fa de Chrome</div><div style="font-size:13px;color:#7a9cc8">Pulsa los 3 puntos \u22EE en la esquina superior</div></div></div><div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #1e3a5f"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">2</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">A\u00f1adir a pantalla de inicio</div><div style="font-size:13px;color:#7a9cc8">O \u201cInstalar aplicaci\u00f3n\u201d si aparece</div></div></div><div style="display:flex;align-items:center;gap:12px"><div style="width:36px;height:36px;border-radius:10px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f97316">3</div><div><div style="font-weight:700;font-size:15px;color:#f0f4ff">Confirma con Instalar</div><div style="font-size:13px;color:#7a9cc8">\u00a1Listo! Se crear\u00e1 el icono en tu inicio</div></div></div></div><button onclick="document.getElementById(\'android-ig\').remove();sessionStorage.setItem(\'cbj-android-dismiss\',\'1\')" style="width:100%;padding:14px;border-radius:10px;border:none;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(135deg,#f97316,#c2410c);color:white">\u{1F44D} Entendido</button><a href="instalar.html" style="display:block;text-align:center;margin-top:12px;color:#f97316;font-size:13px;font-weight:700;text-decoration:none">📖 Ver la guía con dibujos</a><div style="text-align:center;margin-top:6px"><button onclick="document.getElementById(\'android-ig\').remove();localStorage.setItem(\'cbj-android-never\',\'1\')" style="background:none;border:none;color:#3a5a80;font-size:13px;cursor:pointer">No volver a mostrar</button></div></div>';document.body.appendChild(b);},3000);}
 </script>
 <div id="logoCropModal">
   <p class="crop-title">Ajusta el logo del club</p>
