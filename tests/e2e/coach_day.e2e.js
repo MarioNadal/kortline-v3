@@ -118,7 +118,8 @@ const { openApp } = require("./_server.js");
   await page.evaluate(() => { S.histMonth = null; navRoot("hist"); });
   await page.waitForTimeout(300);
   const hist = await page.locator("#root").innerText();
-  ok(/mié, 2 dic[\s\S]{0,60}80%/.test(hist) && !/82%/.test(hist.slice(0, 600)), "5) Historial: hoy al 80% (sin la puntual)");
+  const hoyTx = await page.evaluate(t => fd(t, true), seed.today), iHoy = hist.indexOf(hoyTx), filaHoy = hist.slice(iHoy, iHoy + hoyTx.length + 60);
+  ok(iHoy > -1 && /80%/.test(filaHoy) && !/82%/.test(filaHoy), "5) Historial: hoy al 80% (sin la puntual)");
   ok(/Cancelados \(2\)/i.test(hist) && /Tecnificación · .{0,4}Faltan jugadores/.test(hist), "5) Historial: entreno de las elecciones + tecnificación de hoy en Cancelados");
 
   // ── 6) Informes: día, semana, mes y temporada (PDF) + Excel ──
