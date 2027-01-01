@@ -35,7 +35,7 @@ async function run() {
   r.assert(gi > 0 && !/%/.test(stHtml.slice(gi, gi + 500).split("</div>\n    </div>")[0]), "Estadísticas: la tarjeta del puntual no enseña %");
   let doc = null, err = null;
   try { doc = win._attReportPDF(md, {}); } catch (e) { err = e; }
-  r.assert(!err && doc && doc.output().includes("PUNTUALES"), "PDF del mes con la tabla de puntuales" + (err ? ": " + err.message : ""));
+  r.assert(!err && doc && doc.output().includes("Puntuales"), "PDF del mes con la tabla de puntuales" + (err ? ": " + err.message : ""));
 
   // ── B-CANCEL2: cancelar una tecnificación (con lista) y la siguiente ──
   win.openCancelTrainingModal("t1", "2026-11-03", "tecnificacion");

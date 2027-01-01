@@ -30,7 +30,7 @@ const ok = (c, m) => { results.push((c ? "PASS " : "FAIL ") + m); };
   }).listen(0);
   const PORT = srv.address().port;
   const b = await chromium.launch();
-  const ctx = await b.newContext({ ...devices[process.argv[3] || 'Pixel 7'] });
+  const ctx = await b.newContext({ ...devices[process.argv[3] || 'Pixel 7'], serviceWorkers: "block" });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push("pageerror: " + e.message));

@@ -8,5 +8,8 @@
   },
   "devDependencies": {
     "jsdom": "^24.0.0"
+  },
+  "overrides": {
+    "parse5": "^8.1.1"
   }
 }

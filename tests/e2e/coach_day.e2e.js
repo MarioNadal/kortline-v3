@@ -122,6 +122,8 @@ const { openApp } = require("./_server.js");
   ok(/Cancelados \(2\)/i.test(hist) && /Tecnificación · .{0,4}Faltan jugadores/.test(hist), "5) Historial: entreno de las elecciones + tecnificación de hoy en Cancelados");
 
   // ── 6) Informes: día, semana, mes y temporada (PDF) + Excel ──
+  // en el móvil se abre el menú de compartir: aquí se quita para poder contar las descargas
+  await page.evaluate(() => { Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true }); });
   await page.evaluate(() => openAttReportModal("day"));
   for (const tab of ["Día", "Semana", "Mes", "Temporada"]) {
     await click(`#m-att-report .view-tab:has-text("${tab}")`, "pestaña " + tab);
