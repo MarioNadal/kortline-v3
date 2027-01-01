@@ -33,7 +33,7 @@ async function run() {
 
   // ── El resto de Ajustes (perfil, umbral FEB, Acerca de) sigue intacto ──
   assert(settingsHtml.includes("Tu perfil en este dispositivo"), "el resto del modal de Ajustes (perfil del entrenador) sigue presente");
-  assert(settingsHtml.includes("Umbral de riesgo FEB"), "el resto del modal de Ajustes (umbral FEB) sigue presente");
+  assert(settingsHtml.includes("Mínimo de asistencia del club"), "el resto del modal de Ajustes (mínimo de asistencia) sigue presente");
   assert(settingsHtml.includes("Acerca de"), "la sección 'Acerca de' sigue presente");
 
   // ── La versión visible viene de APP_VERSION, ya no está clavada en 1.0.0 ──

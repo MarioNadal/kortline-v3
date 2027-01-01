@@ -71,7 +71,7 @@ async function run() {
   // ── 1: las 3 pantallas de asistencia agregada deben coincidir entre si ──
   const teamHtml = win.team();
   const teamPct = (teamHtml.match(/Asistencia media<\/div>\s*<div[^>]*>(\d+)%/) || [])[1];
-  const equiposPct = (win.equiposScreen().match(/(\d+)%<\/div>\s*<div[^>]*>Asist\./) || [])[1];
+  const equiposPct = (win.equiposScreen().match(/(\d+)%<\/div>\s*<div[^>]*>Asistencia</) || [])[1];
   S.teams.push({ id: "t2", name: "Otro Equipo", color: "#222", category: "Infantil", schedule: {} });
   S.players.t2 = [];
   const statsHomeHtml = win.statsHomeScreen();

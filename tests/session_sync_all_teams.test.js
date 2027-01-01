@@ -192,7 +192,7 @@ async function run() {
   // cumpleaños de "Hoy" (que mira TODOS los equipos) se quedaba con el dato
   // viejo hasta entonces. ──
   mock.fire(P("teams/t2/players"), docsSnap([
-    { id: "px", name: "Jugadora Test", number: 9, birthDate: "2000-01-01" }
+    { id: "px", name: "Jugadora Test", number: 9, birthDate: "2000-" + (new Date().getMonth() === 5 ? "12" : "06") + "-15" }
   ]));
   const hoyHtmlSinCumple = win.document.getElementById("root").innerHTML;
   report.assert(!hoyHtmlSinCumple.includes("¡Hoy cumple"), "todavía no es su cumpleaños (fecha de prueba lejana) -- no debería salir ningún aviso");

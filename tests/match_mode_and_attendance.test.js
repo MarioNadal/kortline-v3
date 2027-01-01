@@ -64,7 +64,7 @@ async function run() {
     const doc = win.document;
     assert(!doc.getElementById(mid + "-modes"), "openMatchModal(partido en directo): el selector de 3 botones ya no se muestra");
     const html = doc.getElementById(mid).innerHTML;
-    assert(html.includes("En directo -- ya iniciado"), "openMatchModal(partido en directo): se explica que el modo queda fijo");
+    assert(html.includes("En directo – ya iniciado"), "openMatchModal(partido en directo): se explica que el modo queda fijo");
 
     // Guardar sin tocar nada más: el modo guardado se conserva
     doc.getElementById(mid + "-rival").value = "Rival Live";
