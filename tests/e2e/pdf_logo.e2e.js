@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, "..", "..");
   try {
     const p = await (await b.newContext({ serviceWorkers: "block" })).newPage();
     await p.route("**/*", r => r.request().url().startsWith("http://localhost") ? r.continue() : r.abort()); // sin red: nunca llega a Firebase
-    await p.goto(`http://localhost:${srv.address().port}/index.html`); await p.waitForTimeout(600);
+    await p.goto(`http://localhost:${srv.address().port}/${process.env.KORTLINE_TEST_INDEX || "index.html"}`); await p.waitForTimeout(600);
     const R = await p.evaluate(async () => {
       const mk = (w, h, f, t) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); return c.toDataURL(t || "image/jpeg", .92); };
       const bg = (x, c) => { x.fillStyle = c; x.fillRect(0, 0, 999, 999); }, disc = (x, c, r) => { x.fillStyle = c; x.beginPath(); x.arc(256, 256, r, 0, 7); x.fill(); };
