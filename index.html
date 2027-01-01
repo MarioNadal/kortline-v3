@@ -2961,7 +2961,7 @@ const CLUB_AUTH_EMAIL = "club-cbjaca@kortline.app";
 // pesar de decenas de cambios reales -- ahora vive en UNA sola constante que
 // hay que bumpear junto con CACHE_VERSION (sw.js) en cada release, para que
 // no se vuelvan a desincronizar.
-const APP_VERSION = "3.0.0-dev.137";
+const APP_VERSION = "3.0.0-dev.138";
 
 let _cloudEnabled = false;   // true solo si FIREBASE_CONFIG está rellenado
 let _fbReady = false;        // true tras resolver el estado de auth inicial
@@ -5105,6 +5105,51 @@ function _safeJsPDF(){
 const PDFC={NAVY:[13,34,68],OR:[240,99,24],INK:[24,34,52],MUT:[88,101,122],LINE:[221,227,235],SOFT:[245,247,250],GOOD:[21,128,61],MID:[180,95,6],BAD:[196,30,30],GREY:[168,178,193],BLUE:[62,84,140],WHITE:[255,255,255]};
 function _pdfSlug(s,d){return (s||d||"equipo").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")||d||"equipo";}
 function _pdfClub(){return S.clubName&&S.clubName!=="Kortline"?S.clubName:"";}
+// B-PDFLOGO1: escudo para la cabecera, sin su fondo blanco (o negro) y sin
+// márgenes. Se calcula una vez por logo, en memoria: no toca S.clubLogo ni
+// guarda nada. Mientras no está listo, sale el logo tal cual.
+let _pdfLogoC={src:null,out:null};
+function _pdfLogo(){
+  const src=S.clubLogo||null;
+  if(!src||!/^data:image\/(png|jpe?g|webp)/i.test(src))return null;
+  if(_pdfLogoC.src===src)return _pdfLogoC.out;
+  const raw=/^data:image\/webp/i.test(src)?null:{url:src,type:/^data:image\/png/i.test(src)?"PNG":"JPEG",w:1,h:1};
+  _pdfLogoC={src,out:raw};
+  try{const im=new Image();im.onload=()=>{if(_pdfLogoC.src!==src)return;try{_pdfLogoC.out=_pdfLogoCut(im)||raw;}catch(e){}};im.src=src;}catch(e){}
+  return raw;
+}
+function _pdfLogoCut(im){
+  const N=400,z=N/Math.max(im.naturalWidth,im.naturalHeight),W=Math.max(1,Math.round(im.naturalWidth*z)),H=Math.max(1,Math.round(im.naturalHeight*z)),T=W*H;
+  const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.drawImage(im,0,0,W,H);
+  const I=x.getImageData(0,0,W,H),d=I.data,al=new Uint8ClampedArray(T);for(let i=0;i<T;i++)al[i]=d[i*4+3];
+  // Fondo = lo que llega hasta el borde con el color de las esquinas, si es blanco, negro o transparente.
+  const cs=[0,W-1,T-W,T-1],kind=i=>{if(al[i]<20)return 0;const a=d[i*4],b=d[i*4+1],e=d[i*4+2];return Math.min(a,b,e)>232?1:Math.max(a,b,e)<24?2:3;};
+  const k0=cs.map(kind),bg=k0[0];let cut=false;
+  if(bg<3&&k0.every(k=>k===bg)){
+    const is=i=>{if(al[i]<20)return true;const a=d[i*4],b=d[i*4+1],e=d[i*4+2];return bg===1?Math.min(a,b,e)>205:bg===2?Math.max(a,b,e)<48:false;};
+    const out=new Uint8Array(T),st=[],add=i=>{if(!out[i]&&is(i)){out[i]=1;st.push(i);}};
+    for(let i=0;i<W;i++){add(i);add(T-W+i);}for(let j=0;j<H;j++){add(j*W);add(j*W+W-1);}
+    while(st.length){const i=st.pop(),q=i%W;if(q)add(i-1);if(q<W-1)add(i+1);if(i>=W)add(i-W);if(i<T-W)add(i+W);}
+    let left=0;for(let i=0;i<T;i++)if(!out[i])left++;
+    if(left>T*.2){ // si se lo comería casi todo, no se recorta
+      cut=true;
+      // Quita el filo claro (1 px) y suaviza el borde. Con fondo ya transparente, el borde vale.
+      if(bg){const near=(i,m)=>{const q=i%W;return(q&&m[i-1])||(q<W-1&&m[i+1])||(i>=W&&m[i-W])||(i<T-W&&m[i+W]);};
+        const o2=out.slice();for(let i=0;i<T;i++)if(!out[i]&&near(i,out))o2[i]=1;
+        for(let i=0;i<T;i++)al[i]=o2[i]?0:near(i,o2)?Math.min(al[i],150):al[i];}
+    }
+  }
+  let x0=0,y0=0,x1=W-1,y1=H-1,dark=0,rim=0;
+  if(cut){x0=W;y0=H;x1=y1=-1;for(let i=0;i<T;i++)if(al[i]>40){const q=i%W,r=(i-q)/W;if(q<x0)x0=q;if(q>x1)x1=q;if(r<y0)y0=r;if(r>y1)y1=r;}if(x1<x0)return null;}
+  // ¿Se vería sobre el azul? Se mira el contorno (los 6 px de fuera).
+  if(cut)for(let r=y0;r<=y1;r+=2)for(const dir of [1,-1]){let q=dir>0?x0:x1;while(q>=x0&&q<=x1&&al[r*W+q]<200)q+=dir;for(let n=0;n<6&&q>=x0&&q<=x1;n++,q+=dir){const p=(r*W+q)*4;rim++;if(d[p]*.3+d[p+1]*.59+d[p+2]*.11<78)dark++;}}
+  for(let i=0;i<T;i++)d[i*4+3]=al[i];
+  x.putImageData(I,0,0);
+  const w=x1-x0+1,h=y1-y0+1,o=document.createElement("canvas");o.width=w;o.height=h;const g=o.getContext("2d");
+  if(!cut){const R=Math.min(w,h)*.16;g.beginPath();g.moveTo(R,0);g.arcTo(w,0,w,h,R);g.arcTo(w,h,0,h,R);g.arcTo(0,h,0,0,R);g.arcTo(0,0,w,0,R);g.closePath();g.clip();}
+  g.drawImage(c,-x0,-y0);
+  return {url:o.toDataURL("image/png"),type:"PNG",w,h,cut,plate:rim>0&&dark/rim>.5};
+}
 // Monta el informe normal y, si pasa de una hoja, prueba con las filas más
 // juntas: se queda con la primera versión que ahorre páginas.
 function _pdfBest(build){
@@ -5132,8 +5177,12 @@ function _pdfKit(h){
   doc.setFillColor(...C.WHITE);doc.rect(0,HH,W,40,"F");
   doc.setFillColor(...rgb(h.color));doc.rect(0,HH,W,1.5,"F");
   let x=M;
-  if(S.clubLogo&&/^data:image\/(png|jpe?g)/i.test(S.clubLogo)){
-    try{doc.setFillColor(...C.WHITE);doc.roundedRect(M,7,22,22,3,3,"F");doc.addImage(S.clubLogo,/png/i.test(S.clubLogo.slice(0,20))?"PNG":"JPEG",M+1,8,20,20);x=M+27;}catch(e){x=M;}
+  const lg=_pdfLogo();
+  if(lg){
+    // El escudo va directo sobre el azul; solo lleva placa si es oscuro y no se vería.
+    try{const B=25,r=lg.w/lg.h,w=r>=1?B:B*r,g=r>=1?B/r:B,pad=lg.plate?2:0,ly=(HH-B)/2;
+      if(lg.plate){doc.setFillColor(...C.WHITE);doc.roundedRect(M,ly,B,B,3.5,3.5,"F");}
+      const e=(B-pad*2)/B;doc.addImage(lg.url,lg.type,M+(B-w*e)/2,ly+(B-g*e)/2,w*e,g*e,undefined,"FAST");x=M+B+5;}catch(e){x=M;}
   }
   const RW=h.rightW||64,LW=W-x-M-RW-4;
   if(h.over){font(8.5,[255,150,92],true);doc.text(fit(h.over,LW,8.5,7),x,11.5);}
@@ -6483,7 +6532,7 @@ function navBack(){
 // siempre se vuelve al día de HOY, aunque se hubiera quedado navegando por
 // un día distinto -- "Hoy" es el sitio por defecto, nunca donde te quedaste.
 function navRoot(screen){_guardedExit(()=>{if(S.screen==="att")_attFlushDraft();if(screen==="hoy")S.hoyDate=null;S.navStack=[];S.screen=screen;render();});}
-function logoHtml(size=42,r=10){if(S.clubLogo)return`<div style="width:${size}px;height:${size}px;border-radius:${r}px;overflow:hidden;flex-shrink:0;background:var(--s2);border:1px solid var(--border)"><img src="${S.clubLogo}" style="width:100%;height:100%;object-fit:cover"/></div>`;return`<div style="width:${size}px;height:${size}px;border-radius:${r}px;overflow:hidden;flex-shrink:0"><img src="${_ICON_SVG_URL}" style="width:100%;height:100%;display:block"/></div>`;}
+function logoHtml(size=42,r=10){if(S.clubLogo)_pdfLogo();if(S.clubLogo)return`<div style="width:${size}px;height:${size}px;border-radius:${r}px;overflow:hidden;flex-shrink:0;background:var(--s2);border:1px solid var(--border)"><img src="${S.clubLogo}" style="width:100%;height:100%;object-fit:cover"/></div>`;return`<div style="width:${size}px;height:${size}px;border-radius:${r}px;overflow:hidden;flex-shrink:0"><img src="${_ICON_SVG_URL}" style="width:100%;height:100%;display:block"/></div>`;}
 function scheduleChips(sc){if(!sc||!Object.keys(sc).length)return`<span style="font-size:12px;color:var(--tm)">Sin días</span>`;return Object.entries(sc).sort((a,b)=>+a[0]-+b[0]).map(([i,t])=>`<span class="schedule-chip">${DAYS[i]}${t?" · "+t:""}</span>`).join("");}
 function toggleHtml(key,title,desc){const on=S.cfg.features[key];return`<div class="toggle-row"><div class="toggle-info"><div class="toggle-title">${title}</div><div class="toggle-desc">${desc}</div></div><button type="button" role="switch" aria-checked="${!!on}" aria-label="${title}" class="tswitch ${on?"on":""}" onclick="toggleFeat('${key}')"></button></div>`;}
 /* ── EQUIPOS SCREEN ── */
@@ -10620,7 +10669,7 @@ function openLogoCropModal(dataUrl,onConfirm,onCancel){
   var drag=false,lx=0,ly=0,ld=0;
   img.onload=function(){
     minSc=Math.max(280/img.naturalWidth,280/img.naturalHeight);
-    sc=minSc*1.05;
+    sc=minSc; // entero: con más zoom se cortaba el borde del escudo
     ox=(280-img.naturalWidth*sc)/2;
     oy=(280-img.naturalHeight*sc)/2;
     clamp();draw();
@@ -10684,6 +10733,7 @@ function openLogoCropModal(dataUrl,onConfirm,onCancel){
     var out=document.createElement('canvas');out.width=512;out.height=512;
     var octx=out.getContext('2d');
     var scale=512/280;
+    octx.fillStyle='#ffffff';octx.fillRect(0,0,512,512); // se guarda en JPEG: sin esto, lo transparente sale negro
     octx.drawImage(img,ox*scale,oy*scale,img.naturalWidth*sc*scale,img.naturalHeight*sc*scale);
     onConfirm(out.toDataURL('image/jpeg',.92));
   };
