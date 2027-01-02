@@ -2,7 +2,7 @@
 // Cache-first para los assets de la app shell, network-first para el resto.
 // Bump CACHE_VERSION en cada release para invalidar caché vieja en clientes.
 
-const CACHE_VERSION = "kortline-v3.0.0-dev.140";
+const CACHE_VERSION = "kortline-v3.0.0-dev.141";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -63,6 +63,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.hostname.includes("google-analytics.com") ||
       url.hostname.includes("googletagmanager.com")) return;
+  // La conexión con la base de datos no pasa por aquí: queda abierta minutos, y
+  // mientras tanto el móvil no deja entrar la versión nueva (el botón
+  // "Actualizar" no hacía nada). Además se guardaba una copia de cada respuesta.
+  if (url.hostname.endsWith(".googleapis.com") && url.hostname !== "fonts.googleapis.com") return;
   const isNavigate = req.mode === "navigate" || (req.destination === "document");
 
   // Network-first para navegaciones (que el usuario vea siempre la última versión)

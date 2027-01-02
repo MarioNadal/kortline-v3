@@ -94,8 +94,13 @@ if("serviceWorker" in navigator){
       document.body.appendChild(b);
       document.getElementById("kl-sw-reload").onclick=()=>{
         _didSkipWaiting=true;
+        const btn=document.getElementById("kl-sw-reload");if(btn){btn.disabled=true;btn.textContent="Actualizando…";}
         waitingSW.postMessage("SKIP_WAITING");
+        // Si en 1,5 s no ha entrado (conexión con la nube abierta), recargar la
+        // cierra y la versión nueva entra sola.
+        setTimeout(()=>{if(!_reloading){_reloading=true;window.location.reload();}},1500);
       };
+      waitingSW.addEventListener("statechange",()=>{if(waitingSW.state!=="installed"&&!_didSkipWaiting)b.remove();});
       document.getElementById("kl-sw-dismiss").onclick=()=>b.remove();
     }
     if(reg.waiting)_showUpdateBanner(reg.waiting);
@@ -2965,7 +2970,7 @@ const CLUB_AUTH_EMAIL = "club-cbjaca@kortline.app";
 // pesar de decenas de cambios reales -- ahora vive en UNA sola constante que
 // hay que bumpear junto con CACHE_VERSION (sw.js) en cada release, para que
 // no se vuelvan a desincronizar.
-const APP_VERSION = "3.0.0-dev.140";
+const APP_VERSION = "3.0.0-dev.141";
 
 let _cloudEnabled = false;   // true solo si FIREBASE_CONFIG está rellenado
 let _fbReady = false;        // true tras resolver el estado de auth inicial
